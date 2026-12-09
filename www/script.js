@@ -97,7 +97,9 @@ function addToCart(id) {
     }
     existing.quantity++;
   } else {
-    cart.push({...medicine, quantity: 1});
+    const icon = medicine.category === "Syrup" ? "🧴" :
+      medicine.category === "Health" ? "❤️" : "💊";
+    cart.push({...medicine, icon, quantity: 1});
   }
 
   updateCartCount();
