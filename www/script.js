@@ -3,22 +3,34 @@ let deliveryCharge = 40;
 let cart = [];
 let currentCategory = "All";
 
-const medicines = [
-  {id:1,name:"Paracetamol 500mg",category:"Tablet",price:25,icon:"💊"},
-  {id:2,name:"Vitamin C",category:"Tablet",price:60,icon:"🍊"},
-  {id:3,name:"Cough Syrup",category:"Syrup",price:85,icon:"🧴"},
-  {id:4,name:"Health Supplement",category:"Health",price:120,icon:"❤️"},
-  {id:5,name:"Calcium Tablet",category:"Tablet",price:75,icon:"💊"},
-  {id:6,name:"Digestive Syrup",category:"Syrup",price:95,icon:"🧴"}
-];
+let medicines = [];
+
+async function loadMedicines() {
+  const list = document.getElementById("medicineList");
+  if (list) list.innerHTML = "<p>Loading medicines...</p>";
+
+  const { data, error } = await supabaseClient
+    .from("medicines")
+    .select("*")
+    .eq("is_active", true)
+    .order("name");
+
+  if (error) {
+    console.error(error);
+    if (list) list.innerHTML = "<p>Unable to load medicines.</p>";
+    return;
+  }
+
+  medicines = data || [];
+  displayMedicines();
+}
 
 function displayMedicines() {
   const list = document.getElementById("medicineList");
   const searchBox = document.getElementById("searchInput");
   if (!list || !searchBox) return;
 
-  const search = searchBox.value.toLowerCase();
-
+  const search = searchBox.value.toLowerCase().trim();
   const filtered = medicines.filter(m =>
     (currentCategory === "All" || m.category === currentCategory) &&
     m.name.toLowerCase().includes(search)
@@ -32,14 +44,20 @@ function displayMedicines() {
   }
 
   filtered.forEach(m => {
+    const icon = m.category === "Syrup" ? "🧴" :
+      m.category === "Health" ? "❤️" : "💊";
+    const out = Number(m.stock) <= 0;
+
     list.innerHTML += `
       <div class="medicine-card">
-        <div class="medicine-icon">${m.icon}</div>
+        <div class="medicine-icon">${icon}</div>
         <h3>${m.name}</h3>
-        <p>${m.category}</p>
+        <p>${m.category || "General"}</p>
         <div class="price">₹${m.price}</div>
-        <button class="add-btn" onclick="addToCart(${m.id})">
-          Add to Cart
+        <p>${out ? "Out of Stock" : "Stock: " + m.stock}</p>
+        ${m.prescription_required ? "<p>Prescription required</p>" : ""}
+        <button class="add-btn" onclick="addToCart('${m.id}')" ${out ? "disabled" : ""}>
+          ${out ? "Out of Stock" : "Add to Cart"}
         </button>
       </div>`;
   });
@@ -52,13 +70,31 @@ function filterCategory(category) {
 
 function addToCart(id) {
   const medicine = medicines.find(m => m.id === id);
+
+  if (!medicine) {
+    alert("Medicine not found. Please refresh the page.");
+    return;
+  }
+
+  if (Number(medicine.stock) <= 0) {
+    alert("This medicine is out of stock.");
+    return;
+  }
+
   const existing = cart.find(m => m.id === id);
 
-  if (existing) existing.quantity++;
-  else cart.push({...medicine, quantity:1});
+  if (existing) {
+    if (existing.quantity >= Number(medicine.stock)) {
+      alert("Available stock limit reached.");
+      return;
+    }
+    existing.quantity++;
+  } else {
+    cart.push({...medicine, quantity: 1});
+  }
 
   updateCartCount();
-  alert(medicine.name + "  added to your cart!");
+  alert(medicine.name + " added to your cart!");
 }
 
 function updateCartCount() {
@@ -106,14 +142,14 @@ function renderCart() {
               <h3>${item.name}</h3>
               <p>₹${item.price} per item</p>
               <div class="quantity-control">
-                <button onclick="changeCartQuantity(${item.id}, -1)">−</button>
+                <button onclick="changeCartQuantity('${item.id}', -1)">−</button>
                 <span>${item.quantity}</span>
-                <button onclick="changeCartQuantity(${item.id}, 1)">+</button>
+                <button onclick="changeCartQuantity('${item.id}', 1)">+</button>
               </div>
             </div>
             <div class="cart-item-end">
               <strong>₹${item.price * item.quantity}</strong>
-              <button class="remove-item" onclick="removeCartItem(${item.id})">Remove</button>
+              <button class="remove-item" onclick="removeCartItem('${item.id}')">Remove</button>
             </div>
           </div>
         `).join("") : `
@@ -143,9 +179,17 @@ function changeCartQuantity(id, change) {
   const item = cart.find(m => m.id === id);
   if (!item) return;
 
-  item.quantity += change;
-  if (item.quantity <= 0) {
+  const newQuantity = item.quantity + change;
+
+  if (newQuantity > Number(item.stock)) {
+    alert("Available stock limit reached.");
+    return;
+  }
+
+  if (newQuantity <= 0) {
     cart = cart.filter(m => m.id !== id);
+  } else {
+    item.quantity = newQuantity;
   }
 
   updateCartCount();
@@ -201,7 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (searchBox) {
     searchBox.addEventListener("input", displayMedicines);
   }
-  displayMedicines();
+  loadMedicines();
 });
 
 function updateDeliveryCharge() {
