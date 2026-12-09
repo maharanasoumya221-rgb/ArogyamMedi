@@ -301,7 +301,7 @@ async function forgotPassword() {
   }
 
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: "https://maharanasoumya221-rgb.github.io/ArogyamMedi/reset-password.html"
+    redirectTo: "https://maharanasoumya221-rgb.github.io/ArogyamMedi/www/reset-password.html"
   });
 
   message.textContent = error
