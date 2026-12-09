@@ -597,3 +597,4 @@ function showHome() {
 function showNotifications() {
   alert("You have no new notifications.");
 }
+window.submitCustomerOrder = submitCustomerOrder;
