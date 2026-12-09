@@ -85,10 +85,7 @@
     <p>Order your medicines online and get healthcare essentials delivered to your doorstep.</p>
   </section>
 
-  <section class="search-box">
-    <input id="searchInput" type="search"
-      placeholder="🔍 Search medicines, brands and products...">
-  </section>
+
 
   <section class="categories">
     <h2>Shop by Category</h2>
@@ -121,13 +118,101 @@
 
 </main>
 
-<section class="admin-panel" id="adminPanel" style="display:none">
-  <h2>Admin Settings</h2>
-  <label>Delivery Charge (₹)</label>
-  <input type="number" id="adminDeliveryCharge" value="40" min="0">
-  <button onclick="updateDeliveryCharge()">Save Delivery Charge</button>
-  <p id="adminMessage"></p>
-</section>
+<main id="staffDashboard" style="display:none">
+  <section class="welcome-section">
+    <p>AROGYAMMEDI MANAGEMENT</p>
+    <h2>Admin Dashboard</h2>
+    <small>Manage daily pharmacy operations</small>
+  </section>
+
+  <section class="admin-panel">
+    <h2>Operations Overview</h2>
+    <div class="dashboard-grid">
+      <div class="dashboard-card">
+        <span>📦</span>
+        <h3>Order Management</h3>
+        <p>View and manage customer orders.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>💊</span>
+        <h3>Medicine Management</h3>
+        <p>Manage medicine listings and availability.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>👥</span>
+        <h3>Customers</h3>
+        <p>View customer account information.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>📊</span>
+        <h3>Inventory</h3>
+        <p>Monitor medicine stock levels.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>📄</span>
+        <h3>Prescription Queue</h3>
+        <p>Track prescriptions awaiting qualified pharmacist review.</p>
+      </div>
+    </div>
+
+    <div class="dashboard-settings">
+      <h3>Delivery Settings</h3>
+      <label for="adminDeliveryCharge">Delivery Charge (₹)</label>
+      <input type="number" id="adminDeliveryCharge" value="40" min="0">
+      <button onclick="updateDeliveryCharge()">Save Delivery Charge</button>
+      <p id="adminMessage"></p>
+    </div>
+  </section>
+</main>
+
+<main id="ownerDashboard" style="display:none">
+  <section class="welcome-section">
+    <p>AROGYAMMEDI CONTROL CENTER</p>
+    <h2>Owner Dashboard</h2>
+    <small>Complete business overview and control</small>
+  </section>
+
+  <section class="admin-panel">
+    <h2>Business Management</h2>
+    <div class="dashboard-grid">
+      <div class="dashboard-card">
+        <span>👨‍💼</span>
+        <h3>Staff Management</h3>
+        <p>Manage Admin access and staff roles.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>📦</span>
+        <h3>All Orders</h3>
+        <p>Oversee all customer orders.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>💊</span>
+        <h3>Medicines & Inventory</h3>
+        <p>Manage products and stock.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>👥</span>
+        <h3>Customers</h3>
+        <p>View and manage customer accounts.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>📈</span>
+        <h3>Sales & Reports</h3>
+        <p>Review business performance.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>💳</span>
+        <h3>Payments</h3>
+        <p>Monitor payment records.</p>
+      </div>
+      <div class="dashboard-card">
+        <span>⚙️</span>
+        <h3>Business Settings</h3>
+        <p>Manage delivery and business settings.</p>
+      </div>
+    </div>
+  </section>
+</main>
 
 <nav class="bottom-nav" id="appNav" style="display:none">
   <button class="nav-active" onclick="showHome()">

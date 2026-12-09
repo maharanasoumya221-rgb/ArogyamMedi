@@ -58,7 +58,7 @@ function addToCart(id) {
   else cart.push({...medicine, quantity:1});
 
   updateCartCount();
-  alert(medicine.name + " Cart ରେ ଯୋଡ଼ା ହେଲା!");
+  alert(medicine.name + "  added to your cart!");
 }
 
 function updateCartCount() {
@@ -176,24 +176,24 @@ function uploadPrescription() {
   const file = fileInput.files[0];
 
   if (!file) {
-    message.textContent = "ଦୟାକରି Prescription Image ବାଛନ୍ତୁ।";
+    message.textContent = "Please select a prescription image.";
     return;
   }
 
   if (!file.type.startsWith("image/")) {
-    message.textContent = "କେବଳ Image File ବାଛନ୍ତୁ।";
+    message.textContent = "Please select an image file only.";
     return;
   }
 
-  message.textContent = "Image ବାଛା ହୋଇଛି।";
+  message.textContent = "Image selected successfully.";
 }
 
 function contactSupport() {
-  alert("WhatsApp Support Number ଯୋଡ଼ିବା ପରେ ଯୋଗାଯୋଗ କରିପାରିବେ।");
+  alert("WhatsApp support will be available soon.");
 }
 
 function showOrders() {
-  alert("Order History ପାଇଁ Login ଓ Database ଯୋଡ଼ିବା ଆବଶ୍ୟକ।");
+  alert("Please log in. Order history will be available soon.");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -310,39 +310,54 @@ async function forgotPassword() {
 }
 
 
+let currentRole = "customer";
+
 async function showApp() {
-  document.getElementById("auth-section").style.display = "none";
-  document.getElementById("appMain").style.display = "block";
-  document.getElementById("appHeader").style.display = "flex";
-  document.getElementById("appNav").style.display = "flex";
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
 
-  const adminPanel = document.getElementById("adminPanel");
-  adminPanel.style.display = "none";
+  if (userError || !user) {
+    console.error("User session error:", userError);
+    return;
+  }
 
-  const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-
- 
- if (userError || !user) return;
-  const welcomeName = document.getElementById("welcomeName");
-  if (welcomeName) {
-    const name = user.user_metadata?.full_name || user.email?.split("@")[0] || "User";
-    welcomeName.textContent = "Hello, " + name + "!";}
-
-  const { data: admin, error } = await supabaseClient
+  const { data: admin, error: roleError } = await supabaseClient
     .from("admin_users")
     .select("role")
     .eq("user_id", user.id)
     .maybeSingle();
 
-  console.log("ADMIN CHECK:", {
-    userId: user.id,
-    admin,
-    error
-  });
-
-  if (!error && admin && ["owner", "admin"].includes(admin.role)) {
-    adminPanel.style.display = "block";
+  if (roleError) {
+    console.error("Role lookup failed:", roleError);
+    alert("Could not verify your account role. Please try again.");
+    return;
   }
+
+  currentRole = admin?.role || "customer";
+
+  document.getElementById("auth-section").style.display = "none";
+  document.getElementById("appHeader").style.display = "flex";
+
+  document.getElementById("appMain").style.display =
+    currentRole === "customer" ? "block" : "none";
+
+  document.getElementById("staffDashboard").style.display =
+    currentRole === "staff" ? "block" : "none";
+
+  document.getElementById("ownerDashboard").style.display =
+    currentRole === "owner" ? "block" : "none";
+
+  document.getElementById("appNav").style.display =
+    currentRole === "customer" ? "flex" : "none";
+
+  const welcomeName = document.getElementById("welcomeName");
+  if (welcomeName) {
+    const name = user.user_metadata?.full_name ||
+      user.email?.split("@")[0] || "User";
+    welcomeName.textContent = "Hello, " + name + "!";
+  }
+
+  console.log("ArogyamMedi dashboard:", currentRole);
 }
 
 supabaseClient.auth.getSession().then(({ data }) => {
@@ -371,14 +386,17 @@ async function logoutUser() {
   }
 
   document.getElementById("appMain").style.display = "none";
+  document.getElementById("staffDashboard").style.display = "none";
+  document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appHeader").style.display = "none";
   document.getElementById("appNav").style.display = "none";
-  document.getElementById("adminPanel").style.display = "none";
   document.getElementById("auth-section").style.display = "block";
   document.getElementById("authMessage").textContent = "Logged out successfully.";
+  currentRole = "customer";
 }
 
 function showHome() {
+  if (currentRole !== "customer") return;
   document.getElementById("appMain").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

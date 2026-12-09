@@ -798,3 +798,198 @@ body {
     height: 48px;
   }
 }
+
+/* ===== AROGYAMMEDI ADMIN & OWNER DASHBOARDS ===== */
+
+#staffDashboard,
+#ownerDashboard {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  color: #18352a;
+}
+
+#staffDashboard .welcome-section,
+#ownerDashboard .welcome-section {
+  background: linear-gradient(130deg, #07543f, #10a477);
+  color: #fff;
+  padding: 28px 22px;
+  border-radius: 20px;
+  margin-bottom: 22px;
+  box-shadow: 0 10px 25px rgba(8, 127, 91, 0.14);
+}
+
+#staffDashboard .welcome-section p,
+#ownerDashboard .welcome-section p {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+  color: #d5f5e7;
+}
+
+#staffDashboard .welcome-section h2,
+#ownerDashboard .welcome-section h2 {
+  font-size: 26px;
+  margin-bottom: 7px;
+  color: #fff;
+}
+
+#staffDashboard .welcome-section small,
+#ownerDashboard .welcome-section small {
+  color: #e1f8ed;
+  font-size: 13px;
+}
+
+#staffDashboard .admin-panel,
+#ownerDashboard .admin-panel {
+  display: block;
+  background: #fff;
+  padding: 22px;
+  border: 1px solid #e1eee7;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px rgba(20, 70, 45, 0.06);
+}
+
+#staffDashboard .admin-panel h2,
+#ownerDashboard .admin-panel h2 {
+  color: #07543f;
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+#staffDashboard .admin-panel h3 {
+  color: #18352a;
+  font-size: 16px;
+  margin: 22px 0 12px;
+}
+
+#staffDashboard .admin-panel p,
+#ownerDashboard .admin-panel p {
+  color: #718278;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+
+#staffDashboard .admin-panel label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+#staffDashboard .admin-panel input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dce8e1;
+  border-radius: 11px;
+  margin-bottom: 14px;
+}
+
+#staffDashboard .admin-panel button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 11px;
+  background: #087f5b;
+  color: white;
+  font-weight: 700;
+}
+
+@media (min-width: 700px) {
+  #staffDashboard,
+  #ownerDashboard {
+    padding: 35px 28px 50px;
+  }
+
+  #staffDashboard .welcome-section,
+  #ownerDashboard .welcome-section {
+    padding: 38px;
+  }
+
+  #staffDashboard .welcome-section h2,
+  #ownerDashboard .welcome-section h2 {
+    font-size: 32px;
+  }
+
+  #staffDashboard .admin-panel,
+  #ownerDashboard .admin-panel {
+    padding: 30px;
+  }
+
+  #staffDashboard .admin-panel button {
+    width: auto;
+    min-width: 220px;
+  }
+}
+
+
+/* Admin dashboard management cards */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.dashboard-card {
+  background: #f8fcf9;
+  border: 1px solid #e1eee7;
+  border-radius: 15px;
+  padding: 20px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.dashboard-card span {
+  font-size: 28px;
+}
+
+.dashboard-card h3 {
+  color: #07543f;
+  font-size: 16px;
+  margin: 12px 0 7px;
+}
+
+.dashboard-card p {
+  color: #718278;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dashboard-settings {
+  border-top: 1px solid #e1eee7;
+  padding-top: 22px;
+  margin-top: 20px;
+}
+
+.dashboard-settings h3 {
+  color: #07543f;
+  margin-bottom: 15px;
+}
+
+
+/* Owner dashboard card styling */
+#ownerDashboard .dashboard-card {
+  background: #ffffff;
+  border: 1px solid #dcece3;
+  box-shadow: 0 4px 14px rgba(7, 84, 63, 0.06);
+  min-height: 155px;
+}
+
+#ownerDashboard .dashboard-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(7, 84, 63, 0.12);
+}
+
+#ownerDashboard .admin-panel > h2 {
+  color: #07543f;
+  margin-bottom: 20px;
+}
+
+#ownerDashboard .welcome-section small {
+  display: block;
+  margin-top: 8px;
+  opacity: 0.9;
+}
