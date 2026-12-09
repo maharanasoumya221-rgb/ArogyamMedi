@@ -1,0 +1,1 @@
+const SUPABASE_URL = "ତୁମର_PROJECT_URL";

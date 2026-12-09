@@ -1,0 +1,405 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --green: #087f5b;
+  --dark: #07543f;
+  --light: #e8f7ef;
+  --bg: #f5f9f6;
+  --text: #18352a;
+  --muted: #718278;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: 85px;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 11px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.header {
+  background: white;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 12px #0000000b;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  background: var(--green);
+  color: white;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+}
+
+.brand h2 {
+  color: var(--dark);
+  font-size: 19px;
+}
+
+.brand small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+main {
+  padding: 16px;
+}
+
+.hero {
+  background: linear-gradient(135deg, #087f5b, #13a477);
+  color: white;
+  border-radius: 20px;
+  padding: 25px 20px;
+  margin-bottom: 22px;
+  box-shadow: 0 8px 20px #087f5b30;
+}
+
+.hero h1 {
+  font-size: 23px;
+  margin-bottom: 9px;
+}
+
+.hero p {
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: .95;
+}
+
+.search-box {
+  margin-bottom: 22px;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #dce9e1;
+  border-radius: 13px;
+  background: white;
+  font-size: 14px;
+  outline: none;
+}
+
+.search-box input:focus {
+  border-color: var(--green);
+}
+
+h2 {
+  font-size: 19px;
+  margin-bottom: 14px;
+  color: var(--dark);
+}
+
+.categories {
+  margin-bottom: 25px;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+
+.category-grid button {
+  background: white;
+  color: var(--green);
+  padding: 14px 5px;
+  font-size: 23px;
+  box-shadow: 0 3px 12px #0000000b;
+  border: 1px solid #edf3ef;
+}
+
+.category-grid span {
+  display: block;
+  font-size: 11px;
+  margin-top: 7px;
+}
+
+.medicines {
+  margin-bottom: 25px;
+}
+
+.medicine-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.medicine-card {
+  background: white;
+  border-radius: 16px;
+  padding: 13px;
+  box-shadow: 0 3px 14px #0000000b;
+  border: 1px solid #edf3ef;
+}
+
+.medicine-icon {
+  background: var(--light);
+  height: 100px;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.medicine-card h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.medicine-card p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 9px;
+}
+
+.price {
+  color: var(--green);
+  font-weight: bold;
+  margin-bottom: 11px;
+}
+
+.add-btn,
+.prescription button,
+.support button {
+  width: 100%;
+  background: var(--green);
+  color: white;
+}
+
+.prescription,
+.support {
+  background: white;
+  border-radius: 17px;
+  padding: 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 3px 14px #00000009;
+}
+
+.prescription p,
+.support p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.prescription input {
+  width: 100%;
+  margin: 12px 0;
+}
+
+#uploadMessage {
+  margin-top: 10px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  background: white;
+  padding: 10px 3px;
+  box-shadow: 0 -3px 15px #00000012;
+  z-index: 20;
+}
+
+.bottom-nav button {
+  background: white;
+  color: var(--green);
+  font-size: 19px;
+  padding: 5px 10px;
+}
+
+.bottom-nav span {
+  display: block;
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+@media (min-width: 700px) {
+  main {
+    max-width: 900px;
+    margin: auto;
+  }
+
+  .medicine-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ArogyamMedi Premium Design */
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f8f6;
+  color: #19372c;
+  line-height: 1.5;
+}
+
+.header {
+  padding: 14px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #e8efeb;
+}
+
+.brand h2 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.cart-btn {
+  background: #e8f7ef;
+  color: #087f5b;
+  border-radius: 30px;
+}
+
+.hero {
+  min-height: 190px;
+  padding: 28px 22px;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #056344, #10a477);
+  box-shadow: 0 10px 25px #087f5b25;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hero p:first-child {
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+}
+
+.hero h1 {
+  font-size: 29px;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+
+.hero p:last-child {
+  max-width: 300px;
+  font-size: 13px;
+}
+
+.search-box input {
+  min-height: 52px;
+  border-radius: 15px;
+  padding: 15px 18px;
+  box-shadow: 0 4px 15px #00000008;
+}
+
+.category-grid {
+  gap: 12px;
+}
+
+.category-grid button {
+  border-radius: 16px;
+  min-height: 88px;
+  transition: .2s;
+}
+
+.category-grid button:active,
+.add-btn:active {
+  transform: scale(.96);
+}
+
+.medicine-card {
+  border-radius: 18px;
+  padding: 12px;
+  overflow: hidden;
+  transition: .2s;
+}
+
+.medicine-icon {
+  height: 115px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #e8f7ef, #f5fbf7);
+  font-size: 46px;
+}
+
+.medicine-card h3 {
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 35px;
+}
+
+.medicine-card p {
+  font-size: 12px;
+}
+
+.price {
+  font-size: 17px;
+  margin-bottom: 12px;
+}
+
+.add-btn {
+  border-radius: 11px;
+  padding: 12px 8px;
+  background: linear-gradient(120deg, #087f5b, #10a477);
+}
+
+.prescription,
+.support {
+  border: 1px solid #e8efeb;
+  border-radius: 19px;
+  box-shadow: 0 5px 18px #00000008;
+}
+
+.prescription button,
+.support button {
+  border-radius: 11px;
+  padding: 13px;
+}
+
+.bottom-nav {
+  padding: 11px 4px calc(11px + env(safe-area-inset-bottom));
+  border-top: 1px solid #edf2ef;
+}
+
+.bottom-nav button {
+  min-width: 62px;
+  font-weight: 600;
+}
+
+.bottom-nav span {
+  font-size: 11px;
+}
+
+@media (min-width: 700px) {
+  main {
+    max-width: 850px;
+    margin: auto;
+  }
+}

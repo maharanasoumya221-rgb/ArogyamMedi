@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="or">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087f5b">
+  <title>ArogyamMedi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="logo">✚</div>
+    <div>
+      <h2>ArogyamMedi</h2>
+      <small>Your Health, Our Priority</small>
+    </div>
+  </div>
+  <button class="cart-btn" onclick="showCart()">🛒 <span id="cartCount">0</span></button>
+</header>
+
+<main>
+  <section class="welcome">
+    <p>ନମସ୍କାର! 👋</p>
+    <h1>ସୁସ୍ଥ ରୁହନ୍ତୁ,<br>ଆମେ ଅଛୁ ଆପଣଙ୍କ ସହ।</h1>
+    <p>ଆପଣଙ୍କ ଔଷଧ ଏବେ ଘରେ ବସି ଅର୍ଡର କରନ୍ତୁ।</p>
+  </section>
+
+  <section class="search-area">
+    <input id="searchInput" type="search" placeholder="🔍 ଔଷଧ ଖୋଜନ୍ତୁ...">
+  </section>
+
+  <section class="categories">
+    <h2>Categories</h2>
+    <div class="category-grid">
+      <button onclick="filterCategory('All')">💊<span>All</span></button>
+      <button onclick="filterCategory('Tablet')">💉<span>Tablet</span></button>
+      <button onclick="filterCategory('Syrup')">🧴<span>Syrup</span></button>
+      <button onclick="filterCategory('Health')">❤️<span>Health</span></button>
+    </div>
+  </section>
+
+  <section class="medicines">
+    <h2>Popular Medicines</h2>
+    <div id="medicineList" class="medicine-grid"></div>
+  </section>
+
+  <section class="prescription">
+    <h2>📄 Upload Prescription</h2>
+    <p>ଡାକ୍ତରଙ୍କ ପ୍ରେସକ୍ରିପସନ୍ ଅପଲୋଡ୍ କରନ୍ତୁ।</p>
+    <input type="file" id="prescriptionFile" accept="image/*">
+    <button onclick="uploadPrescription()">Upload</button>
+    <p id="uploadMessage"></p>
+  </section>
+
+  <section class="support">
+    <h2>Need Help?</h2>
+    <p>ଆମ Customer Support ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।</p>
+    <button onclick="contactSupport()">WhatsApp Support</button>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button onclick="window.scrollTo(0,0)">🏠<span>Home</span></button>
+  <button onclick="document.getElementById('searchInput').focus()">🔍<span>Search</span></button>
+  <button onclick="showCart()">🛒<span>Cart</span></button>
+  <button onclick="showOrders()">📦<span>Orders</span></button>
+</nav>
+
+<script src="script.js"></script>
+</body>
+</html>
+
