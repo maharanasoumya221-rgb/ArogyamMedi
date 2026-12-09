@@ -993,3 +993,53 @@ body {
   margin-top: 8px;
   opacity: 0.9;
 }
+
+/* ArogyamMedi Checkout Form */
+#checkoutForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+#checkoutForm label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #07543f;
+  margin-top: 5px;
+}
+
+#checkoutForm input,
+#checkoutForm textarea,
+#checkoutForm select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5e5dc;
+  border-radius: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  background: #fff;
+  color: #18352a;
+}
+
+#checkoutForm textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+#checkoutForm input:focus,
+#checkoutForm textarea:focus,
+#checkoutForm select:focus {
+  outline: none;
+  border-color: #087f5b;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.1);
+}
+
+#checkoutForm .cart-summary {
+  padding: 15px 0 0;
+}
+
+#checkoutForm .checkout-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

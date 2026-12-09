@@ -217,8 +217,147 @@ function closeCart() {
   if (modal) modal.style.display = "none";
 }
 
-function placeOrder() {
-  alert("Checkout will be available soon.");
+async function placeOrder() {
+  if (!cart.length) {
+    alert("Your cart is empty.");
+    return;
+  }
+
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+
+  if (error || !user) {
+    alert("Please login first.");
+    return;
+  }
+
+  const modal = document.getElementById("cartModal");
+  const name = user.user_metadata?.full_name ||
+    user.email?.split("@")[0] || "Customer";
+
+  const subtotal = cart.reduce(
+    (sum, item) => sum + Number(item.price) * item.quantity, 0
+  );
+
+  modal.innerHTML = `
+    <div class="cart-panel">
+      <div class="cart-heading">
+        <h2>Checkout</h2>
+        <button class="cart-close" onclick="renderCart()">✕</button>
+      </div>
+
+      <form id="checkoutForm" onsubmit="submitCustomerOrder(event)">
+        <label>Customer Name</label>
+        <input id="checkoutName" type="text" required>
+
+        <label>Mobile Number</label>
+        <input id="checkoutMobile" type="tel"
+          inputmode="numeric" maxlength="10"
+          pattern="[6-9][0-9]{9}"
+          placeholder="10 digit mobile number" required>
+
+        <label>Delivery Address</label>
+        <textarea id="checkoutAddress"
+          placeholder="Enter your full address" required></textarea>
+
+        <label>Delivery Type</label>
+        <select id="deliveryType" onchange="updateCheckoutTotal()">
+          <option value="home_delivery">Home Delivery - ₹40</option>
+          <option value="store_pickup">Store Pickup - Free</option>
+        </select>
+
+        <div class="cart-summary">
+          <div><span>Subtotal</span><strong>₹${subtotal}</strong></div>
+          <div><span>Delivery</span><strong id="checkoutDelivery">₹40</strong></div>
+          <div class="cart-grand-total">
+            <span>Total</span>
+            <strong id="checkoutGrandTotal">₹${subtotal + 40}</strong>
+          </div>
+          <p class="payment-note">Payment Method: Cash on Delivery</p>
+          <button class="checkout-btn" id="confirmOrderBtn" type="submit">
+            Place Order
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.getElementById("checkoutName").value = name;
+}
+
+function updateCheckoutTotal() {
+  const subtotal = cart.reduce(
+    (sum, item) => sum + Number(item.price) * item.quantity, 0
+  );
+
+  const delivery =
+    document.getElementById("deliveryType").value === "home_delivery"
+      ? 40 : 0;
+
+  document.getElementById("checkoutDelivery").textContent = "₹" + delivery;
+  document.getElementById("checkoutGrandTotal").textContent =
+    "₹" + (subtotal + delivery);
+}
+
+async function submitCustomerOrder(event) {
+  event.preventDefault();
+
+  if (!cart.length) {
+    alert("Your cart is empty.");
+    return;
+  }
+
+  const name = document.getElementById("checkoutName").value.trim();
+  const mobile = document.getElementById("checkoutMobile").value.trim();
+  const address = document.getElementById("checkoutAddress").value.trim();
+  const deliveryType = document.getElementById("deliveryType").value;
+  const button = document.getElementById("confirmOrderBtn");
+
+  if (!/^[6-9][0-9]{9}$/.test(mobile)) {
+    alert("Enter a valid 10 digit mobile number.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Placing Order...";
+
+  const items = cart.map(item => ({
+    medicine_id: item.id,
+    quantity: item.quantity
+  }));
+
+  const { data: orderId, error } = await supabaseClient.rpc(
+    "place_customer_order",
+    {
+      p_customer_name: name,
+      p_mobile: mobile,
+      p_delivery_address: address,
+      p_delivery_type: deliveryType,
+      p_items: items
+    }
+  );
+
+  if (error) {
+    alert("Order failed: " + error.message);
+    button.disabled = false;
+    button.textContent = "Place Order";
+    return;
+  }
+
+  cart = [];
+  updateCartCount();
+  await loadMedicines();
+
+  document.getElementById("cartModal").innerHTML = `
+    <div class="cart-panel">
+      <h2>Order Placed Successfully! 🎉</h2>
+      <p>Your order ID:</p>
+      <p style="word-break:break-all">${orderId}</p>
+      <p>Payment: Cash on Delivery</p>
+      <button class="checkout-btn" onclick="closeCart()">
+        Continue Shopping
+      </button>
+    </div>
+  `;
 }
 
 function uploadPrescription() {
