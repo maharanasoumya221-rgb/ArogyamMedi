@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087f5b">
+  <meta name="description" content="Order medicines online with ArogyamMedi. Your Health, Our Priority.">
+  <title>ArogyamMedi - Online Pharmacy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header" id="appHeader" style="display:none">
+  <div class="brand">
+    <div class="logo">✚</div>
+    <div>
+      <h2>ArogyamMedi</h2>
+      <small>Your Health, Our Priority</small>
+    </div>
+  </div>
+  <button class="cart-btn" onclick="showCart()">
+    🛒 Cart <span id="cartCount">0</span>
+  </button>
+</header>
+
+<section class="auth-section" id="auth-section">
+  <div class="auth-card">
+    <div class="auth-logo">✚</div>
+    <h2>ArogyamMedi</h2>
+    <p class="auth-subtitle">Your Health, Our Priority</p>
+
+    <div class="auth-tabs">
+      <button type="button" id="loginTab" class="active" onclick="showAuthForm('login')">Login</button>
+      <button type="button" id="signupTab" onclick="showAuthForm('signup')">Sign Up</button>
+    </div>
+
+    <div id="loginForm">
+      <h3>Welcome Back!</h3>
+      <p>Login to continue to your account</p>
+      <label for="authEmail">Email Address</label>
+      <input type="email" id="authEmail" placeholder="Enter your email">
+      <label for="authPassword">Password</label>
+      <input type="password" id="authPassword" placeholder="Enter your password">
+      <button type="button" class="forgot-btn" onclick="forgotPassword()">Forgot Password?</button>
+      <button type="button" class="auth-submit" onclick="loginUser()">Login Securely →</button>
+    </div>
+
+    <div id="signupForm" style="display:none">
+      <h3>Create Account</h3>
+      <p>Register to get started</p>
+      <label for="signupName">Full Name</label>
+      <input type="text" id="signupName" placeholder="Enter your full name">
+      <label for="signupEmail">Email ID</label>
+      <input type="email" id="signupEmail" placeholder="Enter your email">
+      <label for="signupPassword">Create Password</label>
+      <input type="password" id="signupPassword" placeholder="Create password">
+      <label for="signupConfirmPassword">Re-enter Password</label>
+      <input type="password" id="signupConfirmPassword" placeholder="Re-enter password">
+      <button type="button" class="auth-submit" onclick="signupUser()">Create Account →</button>
+    </div>
+
+    <p id="authMessage"></p>
+    <small>Secure Account Access</small>
+  </div>
+</section>
+
+
+<main id="appMain" style="display:none">
+
+  <section class="hero">
+    <p>WELCOME TO AROGYAMMEDI 👋</p>
+    <h1>Your Health,<br>Our Priority.</h1>
+    <p>Order your medicines online and get healthcare essentials delivered to your doorstep.</p>
+  </section>
+
+  <section class="search-box">
+    <input id="searchInput" type="search"
+      placeholder="🔍 Search medicines, brands and products...">
+  </section>
+
+  <section class="categories">
+    <h2>Shop by Category</h2>
+    <div class="category-grid">
+      <button onclick="filterCategory('All')">💊<span>All</span></button>
+      <button onclick="filterCategory('Tablet')">💉<span>Tablets</span></button>
+      <button onclick="filterCategory('Syrup')">🧴<span>Syrups</span></button>
+      <button onclick="filterCategory('Health')">❤️<span>Healthcare</span></button>
+    </div>
+  </section>
+
+  <section class="medicines">
+    <h2>Popular Medicines</h2>
+    <div id="medicineList" class="medicine-grid"></div>
+  </section>
+
+  <section class="prescription">
+    <h2>📄 Upload Prescription</h2>
+    <p>Upload your doctor's prescription. Our pharmacy team will review it.</p>
+    <input type="file" id="prescriptionFile" accept="image/*,.pdf">
+    <button onclick="uploadPrescription()">Upload Prescription</button>
+    <p id="uploadMessage"></p>
+  </section>
+
+  <section class="support">
+    <h2>Need Help?</h2>
+    <p>Our customer support team is here to assist you with your orders.</p>
+    <button onclick="contactSupport()">WhatsApp Support</button>
+  </section>
+
+</main>
+
+<section class="admin-panel" id="adminPanel" style="display:none">
+  <h2>Admin Settings</h2>
+  <label>Delivery Charge (₹)</label>
+  <input type="number" id="adminDeliveryCharge" value="40" min="0">
+  <button onclick="updateDeliveryCharge()">Save Delivery Charge</button>
+  <p id="adminMessage"></p>
+</section>
+
+<nav class="bottom-nav" id="appNav" style="display:none">
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    🏠<span>Home</span>
+  </button>
+  <button onclick="document.getElementById('searchInput').focus()">
+    🔍<span>Search</span>
+  </button>
+  <button onclick="showCart()">
+    🛒<span>Cart</span>
+  </button>
+  <button onclick="showOrders()">
+    📦<span>Orders</span>
+  </button>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
