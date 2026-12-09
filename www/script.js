@@ -56,9 +56,16 @@ function displayMedicines() {
         <div class="price">₹${m.price}</div>
         <p>${out ? "Out of Stock" : "Stock: " + m.stock}</p>
         ${m.prescription_required ? "<p>Prescription required</p>" : ""}
-        <button class="add-btn" onclick="addToCart('${m.id}')" ${out ? "disabled" : ""}>
-          ${out ? "Out of Stock" : "Add to Cart"}
-        </button>
+        ${(() => {
+          const item = cart.find(c => c.id === m.id);
+          return item
+            ? `<div class="quantity-control">
+                <button onclick="changeCartQuantity('${m.id}', -1)">−</button>
+                <span>${String(item.quantity).padStart(2, "0")}</span>
+                <button onclick="changeCartQuantity('${m.id}', 1)">+</button>
+              </div>`
+            : `<button class="add-btn" onclick="addToCart('${m.id}')" ${out ? "disabled" : ""}>Add to Cart</button>`;
+        })()}
       </div>`;
   });
 }
@@ -94,7 +101,7 @@ function addToCart(id) {
   }
 
   updateCartCount();
-  alert(medicine.name + " added to your cart!");
+  displayMedicines();
 }
 
 function updateCartCount() {
@@ -194,6 +201,7 @@ function changeCartQuantity(id, change) {
 
   updateCartCount();
   renderCart();
+  displayMedicines();
 }
 
 function removeCartItem(id) {
