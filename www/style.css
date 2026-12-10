@@ -2121,3 +2121,47 @@ body {
 #supportChatPage[style*="display:none"] {
   display: none !important;
 }
+
+/* ArogyamMedi Professional Toast Notification */
+.app-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 32px);
+  max-width: 380px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #244a36;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.16);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  border-left: 4px solid #20a464;
+}
+
+.app-toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.app-toast.error {
+  border-left-color: #dc3545;
+}
+
+.app-toast-icon {
+  font-size: 23px;
+  font-weight: bold;
+}
+
+.app-toast-message {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}

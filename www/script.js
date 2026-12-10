@@ -1190,13 +1190,37 @@ async function loadMyPrescriptions(userId) {
   box.innerHTML = items.join("");
 }
 
+function showAppToast(message, type = "success") {
+  const toast = document.getElementById("appToast");
+  const icon = document.getElementById("appToastIcon");
+  const text = document.getElementById("appToastMessage");
+
+  if (!toast || !icon || !text) {
+    console.warn(message);
+    return;
+  }
+
+  if (window.appToastTimer) clearTimeout(window.appToastTimer);
+
+  toast.classList.remove("error", "show");
+  toast.classList.toggle("error", type === "error");
+  icon.textContent = type === "error" ? "!" : "✓";
+  text.textContent = message;
+
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  window.appToastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3000);
+}
+
 async function deleteMyPrescription(prescriptionId) {
   if (!confirm("Are you sure you want to remove this prescription?")) return;
 
   const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
 
   if (userError || !user) {
-    alert("Please log in again.");
+    showAppToast("Please log in again.", "error");
     return;
   }
 
@@ -1209,7 +1233,7 @@ async function deleteMyPrescription(prescriptionId) {
     .maybeSingle();
 
   if (fetchError || !prescription) {
-    alert("Prescription not found or it is no longer pending.");
+    showAppToast("Prescription not found or it is no longer pending.", "error");
     await loadMyPrescriptions(user.id);
     return;
   }
@@ -1219,7 +1243,7 @@ async function deleteMyPrescription(prescriptionId) {
     .remove([prescription.file_path]);
 
   if (storageError) {
-    alert("Could not remove prescription file: " + storageError.message);
+    showAppToast("Could not remove prescription file: " + storageError.message, "error");
     await loadMyPrescriptions(user.id);
     return;
   }
@@ -1232,12 +1256,12 @@ async function deleteMyPrescription(prescriptionId) {
     .eq("status", "pending");
 
   if (deleteError) {
-    alert("File removed, but prescription record could not be deleted: " + deleteError.message);
+    showAppToast("File removed, but prescription record could not be deleted: " + deleteError.message, "error");
     await loadMyPrescriptions(user.id);
     return;
   }
 
-  alert("Prescription removed successfully.");
+  showAppToast("Prescription removed successfully.");
   await loadMyPrescriptions(user.id);
 }
 
