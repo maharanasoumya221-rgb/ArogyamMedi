@@ -1149,49 +1149,77 @@ async function loadMyPrescriptions(userId, successMessage = "") {
 
   box.textContent = "Loading prescriptions...";
 
-  const { data, error } = await supabaseClient
-    .from("prescriptions")
-    .select("id, file_path, status, rejection_reason, created_at")
-    .eq("customer_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(10);
+  const withTimeout = (promise, label) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(label + " timed out. Please check your internet connection and try again."));
+    }, 15000);
 
-  if (error) {
-    box.textContent = "Could not load prescriptions: " + error.message;
-    return;
-  }
+    Promise.resolve(promise).then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
 
-  if (!data?.length) {
+  try {
+    const { data, error } = await withTimeout(
+      supabaseClient
+        .from("prescriptions")
+        .select("id, file_path, status, rejection_reason, created_at")
+        .eq("customer_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      "Prescription loading"
+    );
+
+    if (error) {
+      box.textContent = "Could not load prescriptions: " + error.message;
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      box.innerHTML = (successMessage
+        ? `<span class="prescription-inline-success">✓ ${escapeProfileText(successMessage)}</span>`
+        : "") + "No prescriptions uploaded yet.";
+      return;
+    }
+
+    const items = await Promise.all(data.map(async item => {
+      let viewLink = "<p>Prescription preview unavailable.</p>";
+
+      try {
+        const { data: signed, error: signedError } = await withTimeout(
+          supabaseClient.storage
+            .from("prescriptions")
+            .createSignedUrl(item.file_path, 300),
+          "Prescription preview"
+        );
+
+        if (!signedError && signed?.signedUrl) {
+          viewLink = `<a href="${escapeProfileText(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">View Prescription</a>`;
+        }
+      } catch (previewError) {
+        console.warn("Prescription preview error:", previewError);
+      }
+
+      return `
+        <div class="profile-order-item">
+          <strong>Prescription #${escapeProfileText(String(item.id).slice(0, 8))}</strong>
+          <p>Status: ${escapeProfileText(item.status || "Pending")}</p>
+          ${item.rejection_reason ? `<p>Reason: ${escapeProfileText(item.rejection_reason)}</p>` : ""}
+          <small>${escapeProfileText(item.created_at ? new Date(item.created_at).toLocaleDateString() : "")}</small>
+          <p>${viewLink}</p>
+          ${item.status === "pending" ? `<button type="button" onclick="deleteMyPrescription('${escapeProfileText(item.id)}')">Remove Prescription</button>` : ""}
+        </div>
+      `;
+    }));
+
     box.innerHTML = (successMessage
       ? `<span class="prescription-inline-success">✓ ${escapeProfileText(successMessage)}</span>`
-      : "") + "No prescriptions uploaded yet.";
-    return;
+      : "") + items.join("");
+  } catch (error) {
+    console.error("Prescription loading error:", error);
+    box.textContent = "Could not load prescriptions: " + (error.message || "Unknown error. Please try again.");
   }
-
-  const items = await Promise.all(data.map(async item => {
-    const { data: signed, error: signedError } = await supabaseClient.storage
-      .from("prescriptions")
-      .createSignedUrl(item.file_path, 300);
-
-    const viewLink = !signedError && signed?.signedUrl
-      ? `<a href="${escapeProfileText(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">View Prescription</a>`
-      : `<p>Prescription preview unavailable.</p>`;
-
-    return `
-      <div class="profile-order-item">
-        <strong>Prescription #${escapeProfileText(String(item.id).slice(0, 8))}</strong>
-        <p>Status: ${escapeProfileText(item.status || "Pending")}</p>
-        ${item.rejection_reason ? `<p>Reason: ${escapeProfileText(item.rejection_reason)}</p>` : ""}
-        <small>${escapeProfileText(item.created_at ? new Date(item.created_at).toLocaleDateString() : "")}</small>
-        <p>${viewLink}</p>
-        ${item.status === "pending" ? `<button type="button" onclick="deleteMyPrescription('${escapeProfileText(item.id)}')">Remove Prescription</button>` : ""}
-      </div>
-    `;
-  }));
-
-  box.innerHTML = (successMessage
-    ? `<span class="prescription-inline-success">✓ ${escapeProfileText(successMessage)}</span>`
-    : "") + items.join("");
 }
 
 function showAppToast(message, type = "success") {
