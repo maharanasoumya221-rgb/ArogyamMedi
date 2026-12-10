@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#087f5b">
   <meta name="description" content="Order medicines online with ArogyamMedi. Your Health, Our Priority.">
   <title>ArogyamMedi - Online Pharmacy</title>
-  <link rel="stylesheet" href="style.css?v=20261210-2">
+  <link rel="stylesheet" href="style.css?v=20261210-3">
 </head>
 <body>
 
@@ -121,36 +121,61 @@
 
 <main id="profileDashboard" style="display:none">
   <section class="profile-dashboard">
-    <button class="profile-back-btn" onclick="showHome()">← Back to Home</button>
-    <div class="profile-card">
-      <div class="profile-avatar-wrap">
-        <img id="profileAvatar" src="" alt="Profile Photo">
-        <label for="profilePhotoInput" class="avatar-edit-btn">📷</label>
-        <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfilePhoto()">
+
+    <div id="profileHomeView">
+      <button class="profile-back-btn" onclick="showHome()">← Back to Home</button>
+
+      <div class="profile-card profile-hero">
+        <div class="profile-avatar-wrap">
+          <img id="profileAvatar" src="" alt="Profile Photo">
+          <label for="profilePhotoInput" class="avatar-edit-btn">📷</label>
+          <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfilePhoto()">
+        </div>
+        <h2 id="profileDisplayName">Customer</h2>
+        <p id="profileDisplayEmail"></p>
+        <p id="profileMessage"></p>
       </div>
-      <h2 id="profileDisplayName">Customer</h2>
-      <p id="profileDisplayEmail"></p>
-      <p id="profileMessage"></p>
+
+      <div class="profile-card">
+        <h3>👤 Personal Details</h3>
+        <label for="profileNameInput">Full Name</label>
+        <input type="text" id="profileNameInput" placeholder="Enter your name">
+        <button onclick="saveProfileDetails()">Save Changes</button>
+      </div>
+
+      <div class="profile-card profile-menu-card">
+        <button class="profile-menu-btn" onclick="openMyOrders()">
+          <span>📦</span><span>My Orders<small>View order history and status</small></span><b>›</b>
+        </button>
+        <button class="profile-menu-btn" onclick="openMyAddress()">
+          <span>📍</span><span>Delivery Address<small>View your delivery address</small></span><b>›</b>
+        </button>
+        <div class="profile-menu-btn profile-static-menu">
+          <span>📄</span><span>My Prescriptions<small id="profilePrescriptions">Loading prescriptions...</small></span>
+        </div>
+      </div>
+
+      <button class="profile-logout-btn" onclick="logoutUser()">↪ Logout</button>
     </div>
-    <div class="profile-card">
-      <h3>👤 Personal Details</h3>
-      <label for="profileNameInput">Full Name</label>
-      <input type="text" id="profileNameInput" placeholder="Enter your name">
-      <button onclick="saveProfileDetails()">Save Changes</button>
+
+    <div id="profileOrdersPage" style="display:none">
+      <button class="profile-back-btn" onclick="showProfileHomeView()">← Back to Profile</button>
+      <div class="profile-card">
+        <h2>📦 My Orders</h2>
+        <p>Your order history and delivery status</p>
+        <div id="profileOrders">Loading orders...</div>
+      </div>
     </div>
-    <div class="profile-card">
-      <h3>📦 My Orders</h3>
-      <div id="profileOrders">Loading orders...</div>
+
+    <div id="profileAddressPage" style="display:none">
+      <button class="profile-back-btn" onclick="showProfileHomeView()">← Back to Profile</button>
+      <div class="profile-card">
+        <h2>📍 Delivery Address</h2>
+        <p>Your latest delivery address</p>
+        <div id="profileAddress">Loading address...</div>
+      </div>
     </div>
-    <div class="profile-card">
-      <h3>📄 My Prescriptions</h3>
-      <div id="profilePrescriptions">Loading prescriptions...</div>
-    </div>
-    <div class="profile-card">
-      <h3>📍 My Delivery Address</h3>
-      <div id="profileAddress">Your delivery address will appear here.</div>
-    </div>
-    <button class="profile-logout-btn" onclick="logoutUser()">↪ Logout</button>
+
   </section>
 </main>
 
@@ -267,6 +292,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="script.js?v=20261210-1"></script>
+<script src="script.js?v=20261210-2"></script>
 </body>
 </html>

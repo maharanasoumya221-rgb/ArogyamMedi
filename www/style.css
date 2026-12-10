@@ -1351,3 +1351,63 @@ body {
     font-size: 21px;
   }
 }
+
+/* Professional Profile Navigation */
+.profile-menu-card {
+  padding: 8px 16px;
+}
+
+.profile-menu-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 5px;
+  border: none;
+  border-bottom: 1px solid #edf2ee;
+  background: #fff;
+  color: #174b35;
+  text-align: left;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.profile-menu-btn:last-child {
+  border-bottom: none;
+}
+
+.profile-menu-btn > span:first-child {
+  font-size: 24px;
+}
+
+.profile-menu-btn > span:nth-child(2) {
+  flex: 1;
+  font-weight: 700;
+}
+
+.profile-menu-btn small {
+  display: block;
+  margin-top: 4px;
+  color: #819087;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.profile-menu-btn b {
+  font-size: 25px;
+  color: #087f5b;
+}
+
+.profile-static-menu {
+  cursor: default;
+}
+
+#profileOrdersPage,
+#profileAddressPage {
+  animation: profilePageIn .25s ease;
+}
+
+@keyframes profilePageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

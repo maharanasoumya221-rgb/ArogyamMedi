@@ -573,8 +573,28 @@ async function showProfile() {
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appNav").style.display = "none";
   document.getElementById("profileDashboard").style.display = "block";
+  showProfileHomeView();
 
   await loadProfileDashboard(user);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showProfileHomeView() {
+  document.getElementById("profileHomeView").style.display = "block";
+  document.getElementById("profileOrdersPage").style.display = "none";
+  document.getElementById("profileAddressPage").style.display = "none";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openMyOrders() {
+  document.getElementById("profileHomeView").style.display = "none";
+  document.getElementById("profileOrdersPage").style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openMyAddress() {
+  document.getElementById("profileHomeView").style.display = "none";
+  document.getElementById("profileAddressPage").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
