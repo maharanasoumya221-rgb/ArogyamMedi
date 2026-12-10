@@ -2264,3 +2264,30 @@ body {
   font-weight: 600;
   line-height: 1.5;
 }
+
+/* Professional Personal Details Form Fields */
+#profileNameInput,
+#profileAgeInput,
+#profileGenderInput {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  margin: 0 0 15px;
+  border: 1px solid #d6e5dc;
+  border-radius: 11px;
+  outline: none;
+  background: #fff;
+  color: #263d31;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+#profileNameInput:focus,
+#profileAgeInput:focus,
+#profileGenderInput:focus {
+  border-color: #087f5b;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.1);
+}
