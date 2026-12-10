@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#087f5b">
   <meta name="description" content="Order medicines online with ArogyamMedi. Your Health, Our Priority.">
   <title>ArogyamMedi - Online Pharmacy</title>
-  <link rel="stylesheet" href="style.css?v=20261210-4">
+  <link rel="stylesheet" href="style.css?v=20261210-5">
 </head>
 <body>
 
@@ -318,24 +318,39 @@
 
 <main id="notificationPage" style="display:none">
   <section class="notification-page">
-    <button class="profile-back-btn" onclick="showHome()">← Back to Home</button>
+  <button class="profile-back-btn" onclick="showHome()">← Back to Home</button>
 
-    <div class="notification-header">
-      <div>
-        <h2>🔔 Notifications</h2>
-        <p>Stay updated with your orders and important messages.</p>
-      </div>
-      <button type="button" id="markAllReadBtn" onclick="markAllNotificationsRead()">Mark all as read</button>
+  <div class="notification-card">
+    <div class="notification-title">
+      <span class="notification-title-icon">🔔</span>
+      <h2>Notifications</h2>
     </div>
 
-    <div id="notificationList">
-      <div class="notification-empty">
-        <span>🔔</span>
-        <h3>No notifications yet</h3>
-        <p>Your updates will appear here.</p>
+    <div class="notification-content">
+      <p class="notification-description">
+        Stay updated with your orders and important messages.
+      </p>
+
+      <div class="notification-actions">
+        <button type="button" id="markAllReadBtn"
+          onclick="markAllNotificationsRead()">✓ Mark all as read</button>
+      </div>
+
+      <div id="notificationList">
+        <div class="notification-empty">
+          <div class="notification-illustration">
+            <span class="notification-plant">🌿</span>
+            <span class="notification-bell-art">🔔</span>
+            <span class="notification-check">✓</span>
+            <span class="notification-plant">🌿</span>
+          </div>
+          <h3>No notifications yet</h3>
+          <p>Your updates will appear here.</p>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 </main>
 
 <nav class="bottom-nav" id="appNav" style="display:none">
@@ -355,6 +370,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="script.js?v=20261210-5"></script>
+<script src="script.js?v=20261210-6"></script>
 </body>
 </html>

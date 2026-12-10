@@ -1737,3 +1737,134 @@ body {
     flex-direction: column;
   }
 }
+
+/* Premium ArogyamMedi Notification Design */
+#notificationPage {
+  padding: 20px 14px 90px;
+  background: #f4f7f8;
+  min-height: 80vh;
+}
+
+.notification-page {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.notification-card {
+  margin-top: 22px;
+  background: #fff;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 5px 20px rgba(20, 80, 55, .09);
+}
+
+.notification-title {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 22px;
+  background: #d9f6e6;
+}
+
+.notification-title h2 {
+  color: #07583e;
+  font-size: 24px;
+  margin: 0;
+}
+
+.notification-title-icon {
+  font-size: 43px;
+}
+
+.notification-content {
+  padding: 20px;
+}
+
+.notification-description {
+  color: #59636a;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.notification-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+#markAllReadBtn {
+  border: 0;
+  border-radius: 30px;
+  padding: 12px 18px;
+  background: #d9f6e6;
+  color: #07583e;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+#markAllReadBtn:disabled {
+  opacity: .55;
+}
+
+.notification-empty {
+  text-align: center;
+  padding: 25px 10px 22px;
+}
+
+.notification-illustration {
+  min-height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: radial-gradient(ellipse, #e5f8ed 0%, #fff 72%);
+  border-radius: 18px;
+  margin-bottom: 18px;
+}
+
+.notification-bell-art {
+  font-size: 88px;
+  filter: drop-shadow(0 7px 5px rgba(0,0,0,.10));
+}
+
+.notification-plant {
+  font-size: 38px;
+}
+
+.notification-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #21a875;
+  color: white;
+  font-size: 24px;
+  font-weight: bold;
+  margin-left: -25px;
+  margin-top: 55px;
+}
+
+.notification-empty h3 {
+  color: #07583e;
+  font-size: 22px;
+  margin: 10px 0;
+}
+
+.notification-empty p {
+  color: #68727a;
+  font-size: 16px;
+  margin: 0;
+}
+
+@media (max-width: 380px) {
+  .notification-title h2 {
+    font-size: 21px;
+  }
+
+  .notification-content {
+    padding: 15px;
+  }
+}
