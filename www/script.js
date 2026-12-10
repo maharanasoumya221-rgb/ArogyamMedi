@@ -476,6 +476,214 @@ function contactSupport() {
   alert("WhatsApp support will be available soon.");
 }
 
+function openStaffOrders() {
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    alert("Please verify your branch access first.");
+    return;
+  }
+
+  document.getElementById("staffDashboard").style.display = "none";
+  document.getElementById("staffOrdersPage").style.display = "block";
+
+  const names = {
+    "64f90ed9-8762-4db3-b7b6-067bc5a1615e": "Nayagarh",
+    "2baa0b6c-5ca3-438d-b232-a10663a1da53": "Odagaon",
+    "8b8de178-2f91-43fe-810b-e868e3f7f7f7": "Daspalla"
+  };
+
+  document.getElementById("staffOrdersBranch").textContent =
+    "Showing orders for " + (names[selectedBranchId] || "Selected Branch");
+
+  loadStaffOrders();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeStaffManagement() {
+  document.getElementById("staffOrdersPage").style.display = "none";
+  document.getElementById("staffCustomersPage").style.display = "none";
+  document.getElementById("staffDashboard").style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadStaffOrders() {
+  const box = document.getElementById("staffOrdersList");
+
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    box.textContent = "Branch access is not verified.";
+    return;
+  }
+
+  box.textContent = "Loading branch orders...";
+
+  let query = branchScopedClient
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  const status = document.getElementById("staffOrderStatusFilter").value;
+  if (status) query = query.eq("order_status", status);
+
+  const { data, error } = await query;
+
+  if (error) {
+    box.textContent = "Could not load orders: " + error.message;
+    return;
+  }
+
+  if (!data?.length) {
+    box.textContent = "No orders found for this branch.";
+    return;
+  }
+
+  box.replaceChildren();
+
+  data.forEach(order => {
+    const card = document.createElement("article");
+    card.className = "dashboard-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Order #" + String(order.id).slice(0, 8);
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Status: " + (order.order_status || "Pending") +
+      " | Total: ₹" + (order.total_amount ?? "N/A");
+
+    const address = document.createElement("p");
+    address.textContent = "Delivery: " + (order.delivery_address || "Address unavailable");
+
+    const date = document.createElement("small");
+    date.textContent = order.created_at
+      ? new Date(order.created_at).toLocaleString()
+      : "";
+
+    card.append(heading, details, address, date);
+    box.appendChild(card);
+  });
+}
+
+
+function openStaffCustomers() {
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    alert("Please verify your branch access first.");
+    return;
+  }
+
+  document.getElementById("staffDashboard").style.display = "none";
+  document.getElementById("staffCustomersPage").style.display = "block";
+
+  const names = {
+    "64f90ed9-8762-4db3-b7b6-067bc5a1615e": "Nayagarh",
+    "2baa0b6c-5ca3-438d-b232-a10663a1da53": "Odagaon",
+    "8b8de178-2f91-43fe-810b-e868e3f7f7f7": "Daspalla"
+  };
+
+  document.getElementById("staffCustomersBranch").textContent =
+    "Showing customers who ordered from " + (names[selectedBranchId] || "Selected Branch");
+
+  loadStaffCustomers();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadStaffCustomers() {
+  const box = document.getElementById("staffCustomersList");
+
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    box.textContent = "Branch access is not verified.";
+    return;
+  }
+
+  box.textContent = "Loading branch customers...";
+
+  const { data, error } = await branchScopedClient
+    .from("orders")
+    .select("customer_id, customer_name, mobile, delivery_address, created_at")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+
+  if (error) {
+    box.textContent = "Could not load customers: " + error.message;
+    return;
+  }
+
+  const customers = new Map();
+
+  (data || []).forEach(order => {
+    const key = order.customer_id || order.mobile;
+    if (!key) return;
+
+    if (!customers.has(key)) {
+      customers.set(key, {
+        name: order.customer_name || "Customer",
+        mobile: order.mobile || "Not available",
+        address: order.delivery_address || "Address unavailable",
+        orderCount: 0,
+        latestOrder: order.created_at
+      });
+    }
+
+    const customer = customers.get(key);
+    customer.orderCount += 1;
+
+    if (order.created_at &&
+        (!customer.latestOrder || new Date(order.created_at) > new Date(customer.latestOrder))) {
+      customer.latestOrder = order.created_at;
+      customer.name = order.customer_name || customer.name;
+      customer.mobile = order.mobile || customer.mobile;
+      customer.address = order.delivery_address || customer.address;
+    }
+  });
+
+  staffCustomersCache = Array.from(customers.values());
+  filterStaffCustomers();
+}
+
+function filterStaffCustomers() {
+  const box = document.getElementById("staffCustomersList");
+  const search = (document.getElementById("staffCustomerSearch")?.value || "")
+    .trim().toLowerCase();
+
+  const filtered = staffCustomersCache.filter(customer =>
+    customer.name.toLowerCase().includes(search) ||
+    customer.mobile.toLowerCase().includes(search)
+  );
+
+  box.replaceChildren();
+
+  if (!filtered.length) {
+    box.textContent = staffCustomersCache.length
+      ? "No customers match your search."
+      : "No customers found for this branch.";
+    return;
+  }
+
+  filtered.forEach(customer => {
+    const card = document.createElement("article");
+    card.className = "dashboard-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = customer.name;
+
+    const mobile = document.createElement("p");
+    mobile.textContent = "Mobile: " + customer.mobile;
+
+    const address = document.createElement("p");
+    address.textContent = "Latest delivery address: " + customer.address;
+
+    const count = document.createElement("p");
+    count.textContent = "Total Orders: " + customer.orderCount;
+
+    const date = document.createElement("small");
+    date.textContent = customer.latestOrder
+      ? "Latest Order: " + new Date(customer.latestOrder).toLocaleString()
+      : "";
+
+    card.append(heading, mobile, address, count, date);
+    box.appendChild(card);
+  });
+}
+
 function showOrders() {
   alert("Please log in. Order history will be available soon.");
 }
@@ -595,6 +803,10 @@ async function forgotPassword() {
 
 
 let currentRole = "customer";
+let branchSessionToken = null;
+let branchScopedClient = null;
+let selectedBranchId = null;
+let staffCustomersCache = [];
 
 // ArogyamMedi Support Chat state
 let supportUser = null;
@@ -602,6 +814,53 @@ let supportConversationId = null;
 let supportRealtimeChannel = null;
 let supportInboxMode = false;
 let supportSelectedCustomerId = null;
+
+async function verifyStaffBranch() {
+  const branchId = document.getElementById("staffBranchSelect").value;
+  const codeInput = document.getElementById("staffBranchCode");
+  const message = document.getElementById("staffBranchMessage");
+  const code = codeInput.value;
+
+  if (!branchId || !code) {
+    message.textContent = "Please select a branch and enter its access code.";
+    return;
+  }
+
+  message.textContent = "Verifying branch access...";
+
+  const { data: token, error } = await supabaseClient.rpc(
+    "staff_verify_branch_code",
+    { p_branch_id: branchId, p_code: code }
+  );
+
+  if (error || !token) {
+    message.textContent = error?.message || "Branch verification failed.";
+    return;
+  }
+
+  branchSessionToken = token;
+  selectedBranchId = branchId;
+
+  branchScopedClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    {
+      global: {
+        headers: { "x-branch-session": branchSessionToken }
+      },
+      accessToken: async () => {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        return session?.access_token || null;
+      }
+    }
+  );
+
+  codeInput.value = "";
+  document.getElementById("staffBranchGate").style.display = "none";
+  document.getElementById("staffDashboard").style.display = "block";
+  message.textContent = "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
 async function showApp() {
   const { data: { user }, error: userError } =
@@ -637,7 +896,8 @@ async function showApp() {
     document.getElementById("profileDashboard").style.display = "none";
   document.getElementById("supportChatPage").style.display = "none";
 
-  document.getElementById("staffDashboard").style.display =
+  document.getElementById("staffDashboard").style.display = "none";
+  document.getElementById("staffBranchGate").style.display =
     currentRole === "staff" ? "block" : "none";
 
   document.getElementById("ownerDashboard").style.display =
@@ -1361,6 +1621,10 @@ function escapeProfileText(value) {
 }
 
 async function logoutUser() {
+  branchSessionToken = null;
+  branchScopedClient = null;
+  selectedBranchId = null;
+
   const { error } = await supabaseClient.auth.signOut();
 
   if (error) {

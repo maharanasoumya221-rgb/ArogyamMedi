@@ -66,6 +66,29 @@
 </section>
 
 
+<section id="staffBranchGate" class="auth-section" style="display:none">
+  <div class="auth-card branch-gate-card">
+    <div class="auth-logo">✚</div>
+    <h2>Staff Branch Access</h2>
+    <p class="auth-subtitle">Select your assigned branch and verify its secure access code.</p>
+
+    <label for="staffBranchSelect">Select Branch</label>
+    <select id="staffBranchSelect">
+      <option value="">Choose your branch</option>
+      <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
+      <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
+      <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
+    </select>
+
+    <label for="staffBranchCode">Branch Access Code</label>
+    <input id="staffBranchCode" type="password" placeholder="Enter branch code" autocomplete="off">
+
+    <button type="button" class="auth-submit" onclick="verifyStaffBranch()">Verify & Continue →</button>
+    <p id="staffBranchMessage" role="status"></p>
+    <button type="button" class="forgot-btn" onclick="logoutUser()">← Logout</button>
+  </div>
+</section>
+
 <main id="appMain" style="display:none">
 
   <section class="search-box">
@@ -247,7 +270,7 @@
   <section class="admin-panel">
     <h2>Operations Overview</h2>
     <div class="dashboard-grid">
-      <div class="dashboard-card">
+      <div class="dashboard-card" onclick="openStaffOrders()" role="button" tabindex="0">
         <span>📦</span>
         <h3>Order Management</h3>
         <p>View and manage customer orders.</p>
@@ -257,7 +280,7 @@
         <h3>Medicine Management</h3>
         <p>Manage medicine listings and availability.</p>
       </div>
-      <div class="dashboard-card">
+      <div class="dashboard-card" onclick="openStaffCustomers()" role="button" tabindex="0">
         <span>👥</span>
         <h3>Customers</h3>
         <p>View customer account information.</p>
@@ -283,6 +306,38 @@
       <p id="adminMessage"></p>
     </div>
   </section>
+
+<section id="staffCustomersPage" class="admin-panel" style="display:none">
+  <button type="button" class="profile-back-btn" onclick="closeStaffManagement()">← Back to Dashboard</button>
+  <h2>Branch Customer Management</h2>
+  <p id="staffCustomersBranch"></p>
+  <div class="dashboard-settings">
+    <input type="search" id="staffCustomerSearch" placeholder="Search name or mobile..." oninput="filterStaffCustomers()">
+    <button type="button" onclick="loadStaffCustomers()">↻ Refresh Customers</button>
+  </div>
+  <div id="staffCustomersList">Branch customers will appear here.</div>
+</section>
+
+<section id="staffOrdersPage" class="admin-panel" style="display:none">
+  <button type="button" class="profile-back-btn" onclick="closeStaffManagement()">← Back to Dashboard</button>
+  <h2>Branch Order Management</h2>
+  <p id="staffOrdersBranch"></p>
+  <div class="dashboard-settings">
+    <label for="staffOrderStatusFilter">Filter Orders</label>
+    <select id="staffOrderStatusFilter" onchange="loadStaffOrders()">
+      <option value="">All Orders</option>
+      <option value="placed">Placed</option>
+      <option value="confirmed">Confirmed</option>
+      <option value="processing">Processing</option>
+      <option value="dispatched">Dispatched</option>
+      <option value="delivered">Delivered</option>
+      <option value="cancelled">Cancelled</option>
+      <option value="prescription_pending">Prescription Pending</option>
+    </select>
+    <button type="button" onclick="loadStaffOrders()">↻ Refresh Orders</button>
+  </div>
+  <div id="staffOrdersList">Branch orders will appear here.</div>
+</section>
 </main>
 
 <main id="ownerDashboard" style="display:none">
