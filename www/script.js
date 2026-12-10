@@ -715,20 +715,24 @@ async function loadProfileDashboard(user) {
   const message = document.getElementById("profileMessage");
   message.textContent = "";
 
+  // Load prescriptions immediately without waiting for other profile requests.
+  void loadMyPrescriptions(user.id);
+
   const avatar = document.getElementById("profileAvatar");
   avatar.removeAttribute("src");
-
   const avatarPath = metadata.avatar_path;
   if (avatarPath) {
-    const { data } = await supabaseClient.storage
-      .from("avatars")
-      .createSignedUrl(avatarPath, 3600);
-
-    if (data?.signedUrl) avatar.src = data.signedUrl;
+    try {
+      const { data } = await supabaseClient.storage
+        .from("avatars")
+        .createSignedUrl(avatarPath, 3600);
+      if (data?.signedUrl) avatar.src = data.signedUrl;
+    } catch (error) {
+      console.warn("Profile avatar loading error:", error);
+    }
   }
 
   await loadMyOrders(user.id);
-  await loadMyPrescriptions(user.id);
 }
 
 async function saveProfileDetails() {
