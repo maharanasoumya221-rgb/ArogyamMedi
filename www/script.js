@@ -569,6 +569,7 @@ async function showProfile() {
   }
 
   document.getElementById("appMain").style.display = "none";
+  document.getElementById("notificationPage").style.display = "none";
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appNav").style.display = "none";
@@ -1071,6 +1072,7 @@ async function logoutUser() {
 
   document.getElementById("appMain").style.display = "none";
   document.getElementById("profileDashboard").style.display = "none";
+  document.getElementById("notificationPage").style.display = "none";
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appHeader").style.display = "none";
@@ -1083,12 +1085,37 @@ async function logoutUser() {
 function showHome() {
   if (currentRole !== "customer") return;
   document.getElementById("profileDashboard").style.display = "none";
+  document.getElementById("notificationPage").style.display = "none";
   document.getElementById("appMain").style.display = "block";
   document.getElementById("appNav").style.display = "flex";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function showNotifications() {
-  alert("You have no new notifications.");
+  if (currentRole !== "customer") return;
+
+  document.getElementById("appMain").style.display = "none";
+  document.getElementById("profileDashboard").style.display = "none";
+  document.getElementById("staffDashboard").style.display = "none";
+  document.getElementById("ownerDashboard").style.display = "none";
+  document.getElementById("notificationPage").style.display = "block";
+  document.getElementById("appNav").style.display = "flex";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 window.submitCustomerOrder = submitCustomerOrder;
+
+// Mark all notifications as read
+function markAllNotificationsRead() {
+  const list = document.getElementById("notificationList");
+  if (!list) return;
+
+  const unreadItems = list.querySelectorAll(".notification-item.unread");
+  unreadItems.forEach(item => item.classList.remove("unread"));
+
+  const button = document.getElementById("markAllReadBtn");
+  if (button) {
+    button.textContent = "All caught up";
+    button.disabled = true;
+  }
+}

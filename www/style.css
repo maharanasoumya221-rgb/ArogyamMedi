@@ -1654,3 +1654,86 @@ body {
   #profileAddressPage > .profile-card > h2 { font-size: 22px; }
   #addressForm label { margin-top: 15px; }
 }
+
+/* Professional Notification Page */
+#notificationPage {
+  padding: 16px;
+  padding-bottom: 90px;
+  background: #f5f8f6;
+  min-height: 80vh;
+}
+
+.notification-page {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.notification-header h2 {
+  color: #176b45;
+  font-size: 23px;
+  margin: 0 0 7px;
+}
+
+.notification-header p {
+  color: #718078;
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+#markAllReadBtn {
+  border: 1px solid #cfe5d8;
+  background: #eaf6ef;
+  color: #176b45;
+  border-radius: 9px;
+  padding: 9px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notification-empty {
+  text-align: center;
+  background: #fff;
+  border: 1px solid #e8eee9;
+  border-radius: 16px;
+  padding: 42px 18px;
+  margin-top: 24px;
+}
+
+.notification-empty span {
+  display: inline-flex;
+  width: 65px;
+  height: 65px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eaf6ef;
+  font-size: 29px;
+}
+
+.notification-empty h3 {
+  color: #263b30;
+  margin: 16px 0 7px;
+  font-size: 17px;
+}
+
+.notification-empty p {
+  color: #89958e;
+  font-size: 13px;
+  margin: 0;
+}
+
+@media (max-width: 380px) {
+  .notification-header {
+    flex-direction: column;
+  }
+}
