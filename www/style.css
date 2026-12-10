@@ -2116,3 +2116,8 @@ body {
     max-width: 90%;
   }
 }
+
+/* Secure page visibility after logout */
+#supportChatPage[style*="display:none"] {
+  display: none !important;
+}
