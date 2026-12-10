@@ -170,6 +170,7 @@
         </div>
       </div>
 
+      <button class="profile-menu-btn" onclick="openCustomerSupport()"><span>💬</span><span>Contact Support<small>Chat with our customer care team</small></span><b>›</b></button>
       <button class="profile-logout-btn" onclick="logoutUser()">↪ Logout</button>
     </div>
 
@@ -254,6 +255,7 @@
         <h3>Prescription Queue</h3>
         <p>Track prescriptions awaiting qualified pharmacist review.</p>
       </div>
+      <div class="dashboard-card" onclick="openSupportInbox()" role="button" tabindex="0"><span>💬</span><h3>Support Inbox</h3><p>View and reply to customer messages.</p></div>
     </div>
 
     <div class="dashboard-settings">
@@ -306,6 +308,7 @@
         <h3>Payments</h3>
         <p>Monitor payment records.</p>
       </div>
+      <div class="dashboard-card" onclick="openSupportInbox()" role="button" tabindex="0"><span>💬</span><h3>Support Inbox</h3><p>View and reply to customer messages.</p></div>
       <div class="dashboard-card">
         <span>⚙️</span>
         <h3>Business Settings</h3>
@@ -315,6 +318,57 @@
   </section>
 </main>
 
+
+
+<main id="supportChatPage" style="display:none">
+  <section class="support-chat-page">
+    <button class="profile-back-btn" onclick="closeSupportChat()">← Back</button>
+
+    <div class="support-chat-heading">
+      <div>
+        <p>AROGYAMMEDI CUSTOMER CARE</p>
+        <h2 id="supportChatTitle">Support Chat</h2>
+        <small id="supportChatSubtitle">We are here to help you.</small>
+      </div>
+      <span class="support-chat-icon">💬</span>
+    </div>
+
+    <div id="supportInboxPanel" style="display:none">
+      <div class="support-inbox-header">
+        <h3>Customer Conversations</h3>
+        <button type="button" onclick="loadSupportInbox()">↻ Refresh</button>
+      </div>
+      <div id="supportConversationList" class="support-conversation-list">
+        <p class="support-chat-loading">Loading conversations...</p>
+      </div>
+    </div>
+
+    <div id="supportActiveChat" class="support-active-chat">
+      <div class="support-chat-contact">
+        <div class="support-contact-avatar">🌿</div>
+        <div>
+          <strong id="supportContactName">ArogyamMedi Support</strong>
+          <small id="supportContactStatus">Usually replies as soon as possible</small>
+        </div>
+      </div>
+
+      <div id="supportMessages" class="support-messages">
+        <div class="support-chat-empty">
+          <span>💬</span>
+          <h3>How can we help you?</h3>
+          <p>Send us a message. Our support team will reply here.</p>
+        </div>
+      </div>
+
+      <form id="supportMessageForm" class="support-message-form" onsubmit="sendSupportMessage(event)">
+        <textarea id="supportMessageInput" maxlength="4000" rows="1"
+          placeholder="Type your message..." required></textarea>
+        <button id="supportSendButton" type="submit" aria-label="Send message">➤</button>
+      </form>
+      <p id="supportChatNotice" class="support-chat-notice">Your messages are private and secure.</p>
+    </div>
+  </section>
+</main>
 
 <main id="notificationPage" style="display:none">
   <section class="notification-page">

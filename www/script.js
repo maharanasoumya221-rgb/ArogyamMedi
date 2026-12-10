@@ -505,6 +505,13 @@ async function forgotPassword() {
 
 let currentRole = "customer";
 
+// ArogyamMedi Support Chat state
+let supportUser = null;
+let supportConversationId = null;
+let supportRealtimeChannel = null;
+let supportInboxMode = false;
+let supportSelectedCustomerId = null;
+
 async function showApp() {
   const { data: { user }, error: userError } =
     await supabaseClient.auth.getUser();
@@ -534,6 +541,7 @@ async function showApp() {
   document.getElementById("appMain").style.display =
     currentRole === "customer" ? "block" : "none";
     document.getElementById("profileDashboard").style.display = "none";
+  document.getElementById("supportChatPage").style.display = "none";
 
   document.getElementById("staffDashboard").style.display =
     currentRole === "staff" ? "block" : "none";
@@ -1103,6 +1111,357 @@ function showNotifications() {
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+// ==========================================
+// AROGYAMMEDI SUPPORT CHAT
+// ==========================================
+
+let supportReturnPage = "home";
+
+function hideSupportBackground() {
+  ["appMain", "profileDashboard", "notificationPage",
+   "staffDashboard", "ownerDashboard"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+
+  const nav = document.getElementById("appNav");
+  if (nav) nav.style.display = "none";
+
+  const page = document.getElementById("supportChatPage");
+  if (page) page.style.display = "block";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeSupportChat() {
+  const page = document.getElementById("supportChatPage");
+  if (page) page.style.display = "none";
+
+  if (supportRealtimeChannel) {
+    supabaseClient.removeChannel(supportRealtimeChannel);
+    supportRealtimeChannel = null;
+  }
+
+  if (currentRole === "staff") {
+    document.getElementById("staffDashboard").style.display = "block";
+  } else if (currentRole === "owner") {
+    document.getElementById("ownerDashboard").style.display = "block";
+  } else if (supportReturnPage === "profile") {
+    document.getElementById("profileDashboard").style.display = "block";
+  } else if (supportReturnPage === "notifications") {
+    document.getElementById("notificationPage").style.display = "block";
+    document.getElementById("appNav").style.display = "flex";
+  } else {
+    document.getElementById("appMain").style.display = "block";
+    document.getElementById("appNav").style.display = "flex";
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function openCustomerSupport() {
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+
+  if (error || !user) {
+    alert("Please login to contact support.");
+    return;
+  }
+
+  supportReturnPage =
+    document.getElementById("profileDashboard").style.display === "block"
+      ? "profile"
+      : document.getElementById("notificationPage").style.display === "block"
+        ? "notifications" : "home";
+
+  supportUser = user;
+  supportInboxMode = false;
+  supportConversationId = null;
+  supportSelectedCustomerId = null;
+
+  hideSupportBackground();
+
+  document.getElementById("supportChatTitle").textContent = "Customer Support";
+  document.getElementById("supportChatSubtitle").textContent =
+    "Send us a message. Our team will reply as soon as possible.";
+  document.getElementById("supportInboxPanel").style.display = "none";
+  document.getElementById("supportActiveChat").style.display = "block";
+  document.getElementById("supportContactName").textContent = "ArogyamMedi Support";
+  document.getElementById("supportContactStatus").textContent = "Customer Care Team";
+  document.getElementById("supportMessages").innerHTML =
+    '<div class="support-chat-loading">Loading your conversation...</div>';
+
+  await loadCustomerConversation();
+}
+
+async function loadCustomerConversation() {
+  const { data, error } = await supabaseClient
+    .from("support_conversations")
+    .select("id")
+    .eq("customer_id", supportUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Support conversation load failed:", error);
+    document.getElementById("supportMessages").textContent =
+      "Unable to load chat. Please try again.";
+    return;
+  }
+
+  if (data) {
+    supportConversationId = data.id;
+  } else {
+    const { data: created, error: createError } = await supabaseClient
+      .from("support_conversations")
+      .insert({ customer_id: supportUser.id })
+      .select("id")
+      .single();
+
+    if (createError) {
+      // Handle a possible simultaneous conversation creation.
+      const { data: existing, error: retryError } = await supabaseClient
+        .from("support_conversations")
+        .select("id")
+        .eq("customer_id", supportUser.id)
+        .maybeSingle();
+
+      if (retryError || !existing) {
+        console.error("Support conversation creation failed:", createError);
+        document.getElementById("supportMessages").textContent =
+          "Unable to start chat. Please try again.";
+        return;
+      }
+      supportConversationId = existing.id;
+    } else {
+      supportConversationId = created.id;
+    }
+  }
+
+  await loadSupportMessages();
+  subscribeSupportMessages(supportConversationId);
+}
+
+async function loadSupportMessages() {
+  if (!supportConversationId) return;
+
+  const container = document.getElementById("supportMessages");
+  const { data, error } = await supabaseClient
+    .from("support_messages")
+    .select("id, sender_id, message, created_at")
+    .eq("conversation_id", supportConversationId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Support messages load failed:", error);
+    container.textContent = "Unable to load messages.";
+    return;
+  }
+
+  container.replaceChildren();
+
+  if (!data || data.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "support-chat-empty";
+    const icon = document.createElement("span");
+    icon.textContent = "💬";
+    const heading = document.createElement("h3");
+    heading.textContent = "How can we help you?";
+    const description = document.createElement("p");
+    description.textContent = "Send us a message. Our support team will reply here.";
+    empty.append(icon, heading, description);
+    container.appendChild(empty);
+    return;
+  }
+
+  data.forEach(item => {
+    const bubble = document.createElement("div");
+    const customerId = supportInboxMode
+      ? supportSelectedCustomerId
+      : supportUser.id;
+    bubble.className = "support-message " +
+      (item.sender_id === customerId ? "customer" : "staff");
+
+    const message = document.createElement("div");
+    message.textContent = item.message;
+
+    const time = document.createElement("time");
+    const date = new Date(item.created_at);
+    time.textContent = date.toLocaleString([], {
+      day: "2-digit", month: "short",
+      hour: "2-digit", minute: "2-digit"
+    });
+
+    bubble.append(message, time);
+    container.appendChild(bubble);
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+function subscribeSupportMessages(conversationId) {
+  if (supportRealtimeChannel) {
+    supabaseClient.removeChannel(supportRealtimeChannel);
+  }
+
+  supportRealtimeChannel = supabaseClient
+    .channel("support-chat-" + conversationId)
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "support_messages",
+      filter: "conversation_id=eq." + conversationId
+    }, () => {
+      loadSupportMessages();
+    })
+    .subscribe(status => {
+      console.log("Support chat realtime:", status);
+    });
+}
+
+async function sendSupportMessage(event) {
+  event.preventDefault();
+
+  const input = document.getElementById("supportMessageInput");
+  const button = document.getElementById("supportSendButton");
+  const message = input.value.trim();
+
+  if (!message || !supportConversationId || !supportUser) return;
+
+  button.disabled = true;
+
+  const { error } = await supabaseClient
+    .from("support_messages")
+    .insert({
+      conversation_id: supportConversationId,
+      sender_id: supportUser.id,
+      message: message
+    });
+
+  button.disabled = false;
+
+  if (error) {
+    console.error("Support message send failed:", error);
+    alert("Message could not be sent. Please try again.");
+    return;
+  }
+
+  input.value = "";
+  await loadSupportMessages();
+}
+
+async function openSupportInbox() {
+  if (currentRole !== "staff" && currentRole !== "owner") {
+    alert("Access denied.");
+    return;
+  }
+
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+  if (error || !user) {
+    alert("Please login again.");
+    return;
+  }
+
+  supportUser = user;
+  supportInboxMode = true;
+  supportConversationId = null;
+  supportSelectedCustomerId = null;
+
+  hideSupportBackground();
+
+  document.getElementById("supportChatTitle").textContent = "Support Inbox";
+  document.getElementById("supportChatSubtitle").textContent =
+    "Manage customer conversations and replies.";
+  document.getElementById("supportInboxPanel").style.display = "block";
+  document.getElementById("supportActiveChat").style.display = "none";
+
+  await loadSupportInbox();
+  subscribeSupportInbox();
+}
+
+async function loadSupportInbox() {
+  const list = document.getElementById("supportConversationList");
+  list.textContent = "Loading conversations...";
+
+  const { data, error } = await supabaseClient
+    .from("support_conversations")
+    .select("id, customer_id, status, last_message_at")
+    .order("last_message_at", { ascending: false });
+
+  if (error) {
+    console.error("Support inbox load failed:", error);
+    list.textContent = "Unable to load conversations.";
+    return;
+  }
+
+  list.replaceChildren();
+
+  if (!data || data.length === 0) {
+    list.textContent = "No customer conversations yet.";
+    return;
+  }
+
+  data.forEach(conversation => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "support-conversation-item";
+
+    const name = document.createElement("strong");
+    name.textContent = "Customer · " + conversation.customer_id.slice(0, 8);
+
+    const details = document.createElement("small");
+    details.textContent =
+      (conversation.status === "open" ? "Open" : "Closed") +
+      " · " + new Date(conversation.last_message_at).toLocaleString();
+
+    item.append(name, details);
+    item.addEventListener("click", () => {
+      openSupportConversation(conversation.id, conversation.customer_id);
+    });
+    list.appendChild(item);
+  });
+}
+
+async function openSupportConversation(conversationId, customerId) {
+  supportConversationId = conversationId;
+  supportSelectedCustomerId = customerId;
+
+  document.getElementById("supportActiveChat").style.display = "block";
+  document.getElementById("supportContactName").textContent =
+    "Customer · " + customerId.slice(0, 8);
+  document.getElementById("supportContactStatus").textContent =
+    "Customer Support Conversation";
+  document.getElementById("supportMessages").textContent = "Loading messages...";
+
+  await loadSupportMessages();
+  subscribeSupportMessages(conversationId);
+}
+
+function subscribeSupportInbox() {
+  if (supportRealtimeChannel) {
+    supabaseClient.removeChannel(supportRealtimeChannel);
+  }
+
+  supportRealtimeChannel = supabaseClient
+    .channel("support-inbox-updates")
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "support_conversations"
+    }, () => {
+      loadSupportInbox();
+    })
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "support_messages"
+    }, () => {
+      loadSupportInbox();
+    })
+    .subscribe(status => {
+      console.log("Support inbox realtime:", status);
+    });
+}
+
 window.submitCustomerOrder = submitCustomerOrder;
 
 // Mark all notifications as read
