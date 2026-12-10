@@ -649,22 +649,47 @@ async function saveProfileDetails() {
   message.textContent = "Profile updated successfully.";
 }
 
-async function removeProfilePhoto() {
-  const confirmed = confirm("Are you sure you want to remove your profile photo?");
-  if (!confirmed) return;
+function removeProfilePhoto() {
+  const modal = document.getElementById("removePhotoModal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeRemovePhotoModal() {
+  const modal = document.getElementById("removePhotoModal");
+  if (modal) modal.style.display = "none";
+}
+
+async function confirmRemoveProfilePhoto() {
+  const message = document.getElementById("profileMessage");
+  const button = document.querySelector(".photo-confirm-btn");
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Removing...";
+  }
 
   const { data: { user }, error: userError } =
     await supabaseClient.auth.getUser();
 
   if (userError || !user) {
-    alert("Please login again.");
+    if (message) message.textContent = "Please login again.";
+    closeRemovePhotoModal();
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Remove Photo";
+    }
     return;
   }
 
   const oldPath = user.user_metadata?.avatar_path;
 
   if (!oldPath) {
-    alert("No profile photo to remove.");
+    if (message) message.textContent = "No profile photo to remove.";
+    closeRemovePhotoModal();
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Remove Photo";
+    }
     return;
   }
 
@@ -673,7 +698,13 @@ async function removeProfilePhoto() {
   });
 
   if (updateError) {
-    alert("Could not remove profile photo: " + updateError.message);
+    if (message) message.textContent =
+      "Could not remove photo: " + updateError.message;
+    closeRemovePhotoModal();
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Remove Photo";
+    }
     return;
   }
 
@@ -681,16 +712,23 @@ async function removeProfilePhoto() {
     .from("avatars")
     .remove([oldPath]);
 
+  if (deleteError) {
+    if (message) message.textContent =
+      "Photo removed from profile, but storage cleanup failed: " +
+      deleteError.message;
+  } else {
+    if (message) message.textContent = "Profile photo removed successfully.";
+  }
+
   document.getElementById("profileAvatar").removeAttribute("src");
   document.getElementById("profilePhotoInput").value = "";
 
-  if (deleteError) {
-    alert("Photo removed from profile, but storage cleanup failed: " + deleteError.message);
-    return;
-  }
+  closeRemovePhotoModal();
 
-  document.getElementById("profileMessage").textContent =
-    "Profile photo removed successfully.";
+  if (button) {
+    button.disabled = false;
+    button.textContent = "Remove Photo";
+  }
 }
 
 async function uploadProfilePhoto() {
