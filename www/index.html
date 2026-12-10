@@ -105,8 +105,12 @@
   <section class="prescription">
     <h2>📄 Upload Prescription</h2>
     <p>Upload your doctor's prescription. Our pharmacy team will review it.</p>
+    <label for="prescriptionOrder">Select Order</label>
+    <select id="prescriptionOrder">
+      <option value="">Loading your orders...</option>
+    </select>
     <input type="file" id="prescriptionFile" accept="image/*,.pdf">
-    <button onclick="uploadPrescription()">Upload Prescription</button>
+    <button type="button" onclick="uploadPrescription()">Upload Prescription</button>
     <p id="uploadMessage"></p>
   </section>
 
@@ -155,7 +159,20 @@
         <h3>👤 Personal Details</h3>
         <label for="profileNameInput">Full Name</label>
         <input type="text" id="profileNameInput" placeholder="Enter your name">
-        <button onclick="saveProfileDetails()">Save Changes</button>
+
+        <label for="profileAgeInput">Age</label>
+        <input type="number" id="profileAgeInput" placeholder="Enter your age" min="1" max="120">
+
+        <label for="profileGenderInput">Gender</label>
+        <select id="profileGenderInput">
+          <option value="">Select Gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+          <option value="Prefer not to say">Prefer not to say</option>
+        </select>
+
+        <button type="button" onclick="saveProfileDetails()">Save Changes</button>
       </div>
 
       <div class="profile-card profile-menu-card">

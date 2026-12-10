@@ -360,25 +360,116 @@ async function submitCustomerOrder(event) {
   `;
 }
 
-function uploadPrescription() {
+async function loadPrescriptionOrderOptions(userId) {
+  const select = document.getElementById("prescriptionOrder");
+  if (!select) return;
+
+  select.innerHTML = '<option value="">Loading your orders...</option>';
+
+  const { data, error } = await supabaseClient
+    .from("orders")
+    .select("id, order_status, created_at")
+    .eq("customer_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    select.innerHTML = '<option value="">Could not load orders</option>';
+    console.error("Prescription order lookup failed:", error);
+    return;
+  }
+
+  if (!data?.length) {
+    select.innerHTML = '<option value="">No orders available</option>';
+    return;
+  }
+
+  select.innerHTML = '<option value="">Select an order</option>' +
+    data.map(order => {
+      const id = escapeProfileText(order.id);
+      const shortId = escapeProfileText(String(order.id).slice(0, 8));
+      const status = escapeProfileText(order.order_status || "Pending");
+      const date = escapeProfileText(
+        order.created_at ? new Date(order.created_at).toLocaleDateString() : ""
+      );
+      return `<option value="${id}">Order #${shortId} — ${status} — ${date}</option>`;
+    }).join("");
+}
+
+async function uploadPrescription() {
   const fileInput = document.getElementById("prescriptionFile");
+  const orderSelect = document.getElementById("prescriptionOrder");
   const message = document.getElementById("uploadMessage");
 
-  if (!fileInput || !message) return;
+  if (!fileInput || !orderSelect || !message) return;
 
   const file = fileInput.files[0];
+  const orderId = orderSelect.value;
+
+  if (!orderId) {
+    message.textContent = "Please select an order first.";
+    return;
+  }
 
   if (!file) {
-    message.textContent = "Please select a prescription image.";
+    message.textContent = "Please select a prescription image or PDF.";
     return;
   }
 
-  if (!file.type.startsWith("image/")) {
-    message.textContent = "Please select an image file only.";
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+  if (!allowedTypes.includes(file.type)) {
+    message.textContent = "Only JPG, PNG, WEBP and PDF files are allowed.";
     return;
   }
 
-  message.textContent = "Image selected successfully.";
+  if (file.size > 10 * 1024 * 1024) {
+    message.textContent = "File size must be 10 MB or less.";
+    return;
+  }
+
+  const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "Please log in again.";
+    return;
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const filePath = `${user.id}/${Date.now()}_${safeName}`;
+
+  message.textContent = "Uploading prescription...";
+
+  const { error: uploadError } = await supabaseClient.storage
+    .from("prescriptions")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (uploadError) {
+    message.textContent = "Upload failed: " + uploadError.message;
+    return;
+  }
+
+  const { error: insertError } = await supabaseClient
+    .from("prescriptions")
+    .insert({
+      order_id: orderId,
+      customer_id: user.id,
+      file_path: filePath,
+      status: "pending"
+    });
+
+  if (insertError) {
+    await supabaseClient.storage.from("prescriptions").remove([filePath]);
+    message.textContent = "Could not save prescription: " + insertError.message;
+    return;
+  }
+
+  message.textContent = "Prescription uploaded successfully. Status: Pending.";
+  fileInput.value = "";
+  await loadMyPrescriptions(user.id);
 }
 
 function contactSupport() {
@@ -534,6 +625,9 @@ async function showApp() {
   }
 
   currentRole = admin?.role || "customer";
+  if (currentRole === "customer") {
+    await loadPrescriptionOrderOptions(user.id);
+  }
 
   document.getElementById("auth-section").style.display = "none";
   document.getElementById("appHeader").style.display = "flex";
@@ -609,12 +703,14 @@ async function openMyAddress() {
 }
 
 async function loadProfileDashboard(user) {
-  const name = user.user_metadata?.full_name || "Customer";
+  const metadata = user.user_metadata || {};
+  const name = metadata.full_name || "Customer";
 
   document.getElementById("profileDisplayName").textContent = name;
   document.getElementById("profileDisplayEmail").textContent = user.email || "";
-  document.getElementById("profileNameInput").value =
-    user.user_metadata?.full_name || "";
+  document.getElementById("profileNameInput").value = metadata.full_name || "";
+  document.getElementById("profileAgeInput").value = metadata.age || "";
+  document.getElementById("profileGenderInput").value = metadata.gender || "";
 
   const message = document.getElementById("profileMessage");
   message.textContent = "";
@@ -622,7 +718,7 @@ async function loadProfileDashboard(user) {
   const avatar = document.getElementById("profileAvatar");
   avatar.removeAttribute("src");
 
-  const avatarPath = user.user_metadata?.avatar_path;
+  const avatarPath = metadata.avatar_path;
   if (avatarPath) {
     const { data } = await supabaseClient.storage
       .from("avatars")
@@ -637,15 +733,32 @@ async function loadProfileDashboard(user) {
 
 async function saveProfileDetails() {
   const name = document.getElementById("profileNameInput").value.trim();
+  const ageValue = document.getElementById("profileAgeInput").value.trim();
+  const gender = document.getElementById("profileGenderInput").value;
   const message = document.getElementById("profileMessage");
 
   if (!name) {
-    message.textContent = "Please enter your name.";
+    message.textContent = "Please enter your full name.";
+    return;
+  }
+
+  const age = Number(ageValue);
+  if (!ageValue || !Number.isInteger(age) || age < 1 || age > 120) {
+    message.textContent = "Please enter a valid age between 1 and 120.";
+    return;
+  }
+
+  if (!gender) {
+    message.textContent = "Please select your gender.";
     return;
   }
 
   const { data, error } = await supabaseClient.auth.updateUser({
-    data: { full_name: name }
+    data: {
+      full_name: name,
+      age: age,
+      gender: gender
+    }
   });
 
   if (error) {
@@ -655,7 +768,8 @@ async function saveProfileDetails() {
 
   document.getElementById("profileDisplayName").textContent =
     data.user.user_metadata?.full_name || name;
-  message.textContent = "Profile updated successfully.";
+
+  message.textContent = "Profile details saved successfully.";
 }
 
 function removeProfilePhoto() {
@@ -1031,11 +1145,13 @@ async function cancelMyOrder(orderId) {
 
 async function loadMyPrescriptions(userId) {
   const box = document.getElementById("profilePrescriptions");
+  if (!box) return;
+
   box.textContent = "Loading prescriptions...";
 
   const { data, error } = await supabaseClient
     .from("prescriptions")
-    .select("id, status, rejection_reason, created_at")
+    .select("id, file_path, status, rejection_reason, created_at")
     .eq("customer_id", userId)
     .order("created_at", { ascending: false })
     .limit(10);
@@ -1050,14 +1166,79 @@ async function loadMyPrescriptions(userId) {
     return;
   }
 
-  box.innerHTML = data.map(item => `
-    <div class="profile-order-item">
-      <strong>Prescription #${escapeProfileText(String(item.id).slice(0, 8))}</strong>
-      <p>Status: ${escapeProfileText(item.status || "Pending")}</p>
-      ${item.rejection_reason ? `<p>Reason: ${escapeProfileText(item.rejection_reason)}</p>` : ""}
-      <small>${escapeProfileText(item.created_at ? new Date(item.created_at).toLocaleDateString() : "")}</small>
-    </div>
-  `).join("");
+  const items = await Promise.all(data.map(async item => {
+    const { data: signed, error: signedError } = await supabaseClient.storage
+      .from("prescriptions")
+      .createSignedUrl(item.file_path, 300);
+
+    const viewLink = !signedError && signed?.signedUrl
+      ? `<a href="${escapeProfileText(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">View Prescription</a>`
+      : `<p>Prescription preview unavailable.</p>`;
+
+    return `
+      <div class="profile-order-item">
+        <strong>Prescription #${escapeProfileText(String(item.id).slice(0, 8))}</strong>
+        <p>Status: ${escapeProfileText(item.status || "Pending")}</p>
+        ${item.rejection_reason ? `<p>Reason: ${escapeProfileText(item.rejection_reason)}</p>` : ""}
+        <small>${escapeProfileText(item.created_at ? new Date(item.created_at).toLocaleDateString() : "")}</small>
+        <p>${viewLink}</p>
+        ${item.status === "pending" ? `<button type="button" onclick="deleteMyPrescription('${escapeProfileText(item.id)}')">Remove Prescription</button>` : ""}
+      </div>
+    `;
+  }));
+
+  box.innerHTML = items.join("");
+}
+
+async function deleteMyPrescription(prescriptionId) {
+  if (!confirm("Are you sure you want to remove this prescription?")) return;
+
+  const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    alert("Please log in again.");
+    return;
+  }
+
+  const { data: prescription, error: fetchError } = await supabaseClient
+    .from("prescriptions")
+    .select("id, file_path, status")
+    .eq("id", prescriptionId)
+    .eq("customer_id", user.id)
+    .eq("status", "pending")
+    .maybeSingle();
+
+  if (fetchError || !prescription) {
+    alert("Prescription not found or it is no longer pending.");
+    await loadMyPrescriptions(user.id);
+    return;
+  }
+
+  const { error: storageError } = await supabaseClient.storage
+    .from("prescriptions")
+    .remove([prescription.file_path]);
+
+  if (storageError) {
+    alert("Could not remove prescription file: " + storageError.message);
+    await loadMyPrescriptions(user.id);
+    return;
+  }
+
+  const { error: deleteError } = await supabaseClient
+    .from("prescriptions")
+    .delete()
+    .eq("id", prescriptionId)
+    .eq("customer_id", user.id)
+    .eq("status", "pending");
+
+  if (deleteError) {
+    alert("File removed, but prescription record could not be deleted: " + deleteError.message);
+    await loadMyPrescriptions(user.id);
+    return;
+  }
+
+  alert("Prescription removed successfully.");
+  await loadMyPrescriptions(user.id);
 }
 
 function escapeProfileText(value) {
