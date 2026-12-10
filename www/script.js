@@ -1478,3 +1478,10 @@ function markAllNotificationsRead() {
     button.disabled = true;
   }
 }
+
+// ArogyamMedi Support Chat global handlers
+window.openCustomerSupport = openCustomerSupport;
+window.openSupportInbox = openSupportInbox;
+window.closeSupportChat = closeSupportChat;
+window.sendSupportMessage = sendSupportMessage;
+window.loadSupportInbox = loadSupportInbox;
