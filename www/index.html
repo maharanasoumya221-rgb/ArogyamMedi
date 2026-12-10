@@ -444,8 +444,20 @@
   <span class="app-toast-message" id="appToastMessage"></span>
 </div>
 
+<div id="prescriptionConfirmModal" class="prescription-modal" style="display:none">
+  <div class="prescription-modal-card">
+    <div class="prescription-modal-icon">📄</div>
+    <h3>Remove Prescription?</h3>
+    <p>Are you sure you want to remove this prescription? This action cannot be undone.</p>
+    <div class="prescription-modal-actions">
+      <button type="button" class="prescription-cancel-btn" onclick="closePrescriptionModal()">Keep Prescription</button>
+      <button type="button" class="prescription-remove-btn" onclick="confirmPrescriptionRemoval()">Yes, Remove</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="script.js?v=20261210-8"></script>
+<script src="script.js?v=20261210-9"></script>
 </body>
 </html>

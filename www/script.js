@@ -1143,7 +1143,7 @@ async function cancelMyOrder(orderId) {
   if (user) await loadMyOrders(user.id);
 }
 
-async function loadMyPrescriptions(userId) {
+async function loadMyPrescriptions(userId, successMessage = "") {
   const box = document.getElementById("profilePrescriptions");
   if (!box) return;
 
@@ -1162,7 +1162,9 @@ async function loadMyPrescriptions(userId) {
   }
 
   if (!data?.length) {
-    box.textContent = "No prescriptions uploaded yet.";
+    box.innerHTML = (successMessage
+      ? `<span class="prescription-inline-success">✓ ${escapeProfileText(successMessage)}</span>`
+      : "") + "No prescriptions uploaded yet.";
     return;
   }
 
@@ -1187,7 +1189,9 @@ async function loadMyPrescriptions(userId) {
     `;
   }));
 
-  box.innerHTML = items.join("");
+  box.innerHTML = (successMessage
+    ? `<span class="prescription-inline-success">✓ ${escapeProfileText(successMessage)}</span>`
+    : "") + items.join("");
 }
 
 function showAppToast(message, type = "success") {
@@ -1214,9 +1218,44 @@ function showAppToast(message, type = "success") {
   }, 3000);
 }
 
-async function deleteMyPrescription(prescriptionId) {
-  if (!confirm("Are you sure you want to remove this prescription?")) return;
+let pendingPrescriptionRemovalId = null;
 
+function deleteMyPrescription(prescriptionId) {
+  const modal = document.getElementById("prescriptionConfirmModal");
+  if (!modal) return;
+  pendingPrescriptionRemovalId = prescriptionId;
+  modal.style.display = "flex";
+}
+
+function closePrescriptionModal() {
+  const modal = document.getElementById("prescriptionConfirmModal");
+  if (modal) modal.style.display = "none";
+  pendingPrescriptionRemovalId = null;
+}
+
+async function confirmPrescriptionRemoval() {
+  const prescriptionId = pendingPrescriptionRemovalId;
+  if (!prescriptionId) return;
+
+  const button = document.querySelector(".prescription-remove-btn");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Removing...";
+  }
+
+  closePrescriptionModal();
+
+  try {
+    await performPrescriptionRemoval(prescriptionId);
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Yes, Remove";
+    }
+  }
+}
+
+async function performPrescriptionRemoval(prescriptionId) {
   const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
 
   if (userError || !user) {
@@ -1261,8 +1300,7 @@ async function deleteMyPrescription(prescriptionId) {
     return;
   }
 
-  showAppToast("Prescription removed successfully.");
-  await loadMyPrescriptions(user.id);
+  await loadMyPrescriptions(user.id, "Prescription removed successfully.");
 }
 
 function escapeProfileText(value) {
