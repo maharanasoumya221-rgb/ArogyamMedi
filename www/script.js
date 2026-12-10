@@ -533,6 +533,7 @@ async function showApp() {
 
   document.getElementById("appMain").style.display =
     currentRole === "customer" ? "block" : "none";
+    document.getElementById("profileDashboard").style.display = "none";
 
   document.getElementById("staffDashboard").style.display =
     currentRole === "staff" ? "block" : "none";
@@ -558,16 +559,224 @@ supabaseClient.auth.getSession().then(({ data }) => {
 });
 
 // ArogyamMedi account navigation
-async function showProfile() {
-  const { data: { user } } = await supabaseClient.auth.getUser();
 
-  if (!user) {
+async function showProfile() {
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+
+  if (error || !user) {
     alert("Please login first.");
     return;
   }
 
+  document.getElementById("appMain").style.display = "none";
+  document.getElementById("staffDashboard").style.display = "none";
+  document.getElementById("ownerDashboard").style.display = "none";
+  document.getElementById("appNav").style.display = "none";
+  document.getElementById("profileDashboard").style.display = "block";
+
+  await loadProfileDashboard(user);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadProfileDashboard(user) {
   const name = user.user_metadata?.full_name || "Customer";
-  alert("My Account\n\nName: " + name + "\nEmail: " + user.email);
+
+  document.getElementById("profileDisplayName").textContent = name;
+  document.getElementById("profileDisplayEmail").textContent = user.email || "";
+  document.getElementById("profileNameInput").value =
+    user.user_metadata?.full_name || "";
+
+  const message = document.getElementById("profileMessage");
+  message.textContent = "";
+
+  const avatar = document.getElementById("profileAvatar");
+  avatar.removeAttribute("src");
+
+  const avatarPath = user.user_metadata?.avatar_path;
+  if (avatarPath) {
+    const { data } = await supabaseClient.storage
+      .from("avatars")
+      .createSignedUrl(avatarPath, 3600);
+
+    if (data?.signedUrl) avatar.src = data.signedUrl;
+  }
+
+  await loadMyOrders(user.id);
+  await loadMyPrescriptions(user.id);
+}
+
+async function saveProfileDetails() {
+  const name = document.getElementById("profileNameInput").value.trim();
+  const message = document.getElementById("profileMessage");
+
+  if (!name) {
+    message.textContent = "Please enter your name.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.updateUser({
+    data: { full_name: name }
+  });
+
+  if (error) {
+    message.textContent = "Update failed: " + error.message;
+    return;
+  }
+
+  document.getElementById("profileDisplayName").textContent =
+    data.user.user_metadata?.full_name || name;
+  message.textContent = "Profile updated successfully.";
+}
+
+async function uploadProfilePhoto() {
+  const input = document.getElementById("profilePhotoInput");
+  const file = input.files?.[0];
+  const message = document.getElementById("profileMessage");
+
+  if (!file) return;
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    message.textContent = "Please select a JPG, PNG or WebP image.";
+    input.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    message.textContent = "Photo must be smaller than 5 MB.";
+    input.value = "";
+    return;
+  }
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "Please login again.";
+    return;
+  }
+
+  message.textContent = "Uploading photo...";
+
+  const oldPath = user.user_metadata?.avatar_path;
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const newPath = user.id + "/" + Date.now() + "-" + safeName;
+
+  const { error: uploadError } = await supabaseClient.storage
+    .from("avatars")
+    .upload(newPath, file, {
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (uploadError) {
+    message.textContent = "Photo upload failed: " + uploadError.message;
+    input.value = "";
+    return;
+  }
+
+  const { data, error: updateError } =
+    await supabaseClient.auth.updateUser({
+      data: { avatar_path: newPath }
+    });
+
+  if (updateError) {
+    await supabaseClient.storage.from("avatars").remove([newPath]);
+    message.textContent = "Could not save photo: " + updateError.message;
+    input.value = "";
+    return;
+  }
+
+  const { data: signedData, error: signedError } =
+    await supabaseClient.storage.from("avatars")
+      .createSignedUrl(newPath, 3600);
+
+  if (!signedError && signedData?.signedUrl) {
+    document.getElementById("profileAvatar").src = signedData.signedUrl;
+  }
+
+  if (oldPath && oldPath !== newPath) {
+    await supabaseClient.storage.from("avatars").remove([oldPath]);
+  }
+
+  message.textContent = "Profile photo updated successfully.";
+  input.value = "";
+}
+
+async function loadMyOrders(userId) {
+  const box = document.getElementById("profileOrders");
+  box.textContent = "Loading orders...";
+
+  const { data, error } = await supabaseClient
+    .from("orders")
+    .select("id, order_status, total_amount, delivery_address, created_at")
+    .eq("customer_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  if (error) {
+    box.textContent = "Could not load orders: " + error.message;
+    return;
+  }
+
+  if (!data?.length) {
+    box.textContent = "You have no orders yet.";
+    document.getElementById("profileAddress").textContent =
+      "No delivery address available yet.";
+    return;
+  }
+
+  box.innerHTML = data.map(order => `
+    <div class="profile-order-item">
+      <strong>Order #${escapeProfileText(String(order.id).slice(0, 8))}</strong>
+      <p>Status: ${escapeProfileText(order.order_status || "Pending")}</p>
+      <p>Amount: ₹${escapeProfileText(order.total_amount ?? "0")}</p>
+      <small>${escapeProfileText(order.created_at ? new Date(order.created_at).toLocaleDateString() : "")}</small>
+    </div>
+  `).join("");
+
+  document.getElementById("profileAddress").textContent =
+    data[0].delivery_address || "No delivery address available.";
+}
+
+async function loadMyPrescriptions(userId) {
+  const box = document.getElementById("profilePrescriptions");
+  box.textContent = "Loading prescriptions...";
+
+  const { data, error } = await supabaseClient
+    .from("prescriptions")
+    .select("id, status, rejection_reason, created_at")
+    .eq("customer_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  if (error) {
+    box.textContent = "Could not load prescriptions: " + error.message;
+    return;
+  }
+
+  if (!data?.length) {
+    box.textContent = "No prescriptions uploaded yet.";
+    return;
+  }
+
+  box.innerHTML = data.map(item => `
+    <div class="profile-order-item">
+      <strong>Prescription #${escapeProfileText(String(item.id).slice(0, 8))}</strong>
+      <p>Status: ${escapeProfileText(item.status || "Pending")}</p>
+      ${item.rejection_reason ? `<p>Reason: ${escapeProfileText(item.rejection_reason)}</p>` : ""}
+      <small>${escapeProfileText(item.created_at ? new Date(item.created_at).toLocaleDateString() : "")}</small>
+    </div>
+  `).join("");
+}
+
+function escapeProfileText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
 }
 
 async function logoutUser() {
@@ -579,6 +788,7 @@ async function logoutUser() {
   }
 
   document.getElementById("appMain").style.display = "none";
+  document.getElementById("profileDashboard").style.display = "none";
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appHeader").style.display = "none";
@@ -590,7 +800,9 @@ async function logoutUser() {
 
 function showHome() {
   if (currentRole !== "customer") return;
+  document.getElementById("profileDashboard").style.display = "none";
   document.getElementById("appMain").style.display = "block";
+  document.getElementById("appNav").style.display = "flex";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 

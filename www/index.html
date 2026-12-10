@@ -118,6 +118,42 @@
 
 </main>
 
+
+<main id="profileDashboard" style="display:none">
+  <section class="profile-dashboard">
+    <button class="profile-back-btn" onclick="showHome()">← Back to Home</button>
+    <div class="profile-card">
+      <div class="profile-avatar-wrap">
+        <img id="profileAvatar" src="" alt="Profile Photo">
+        <label for="profilePhotoInput" class="avatar-edit-btn">📷</label>
+        <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfilePhoto()">
+      </div>
+      <h2 id="profileDisplayName">Customer</h2>
+      <p id="profileDisplayEmail"></p>
+      <p id="profileMessage"></p>
+    </div>
+    <div class="profile-card">
+      <h3>👤 Personal Details</h3>
+      <label for="profileNameInput">Full Name</label>
+      <input type="text" id="profileNameInput" placeholder="Enter your name">
+      <button onclick="saveProfileDetails()">Save Changes</button>
+    </div>
+    <div class="profile-card">
+      <h3>📦 My Orders</h3>
+      <div id="profileOrders">Loading orders...</div>
+    </div>
+    <div class="profile-card">
+      <h3>📄 My Prescriptions</h3>
+      <div id="profilePrescriptions">Loading prescriptions...</div>
+    </div>
+    <div class="profile-card">
+      <h3>📍 My Delivery Address</h3>
+      <div id="profileAddress">Your delivery address will appear here.</div>
+    </div>
+    <button class="profile-logout-btn" onclick="logoutUser()">↪ Logout</button>
+  </section>
+</main>
+
 <main id="staffDashboard" style="display:none">
   <section class="welcome-section">
     <p>AROGYAMMEDI MANAGEMENT</p>
@@ -231,6 +267,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="script.js?v=20261209-3"></script>
+<script src="script.js?v=20261210-1"></script>
 </body>
 </html>
