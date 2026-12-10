@@ -952,7 +952,7 @@ async function loadMyOrders(userId) {
   }
 
   box.innerHTML = data.map(order => `
-    <div class="profile-order-item" data-prescription-id="${escapeProfileText(item.id)}">
+    <div class="profile-order-item" data-order-id="${escapeProfileText(order.id)}">
       <strong>Order #${escapeProfileText(String(order.id).slice(0, 8))}</strong>
       <p>Status: ${escapeProfileText(order.order_status || "Pending")}</p>
       <p>Amount: ₹${escapeProfileText(order.total_amount ?? "0")}</p>
