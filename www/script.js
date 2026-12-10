@@ -1081,6 +1081,7 @@ async function logoutUser() {
   document.getElementById("appMain").style.display = "none";
   document.getElementById("profileDashboard").style.display = "none";
   document.getElementById("notificationPage").style.display = "none";
+  document.getElementById("supportChatPage").style.display = "none";
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appHeader").style.display = "none";
