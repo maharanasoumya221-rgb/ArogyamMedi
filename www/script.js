@@ -592,10 +592,11 @@ function openMyOrders() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function openMyAddress() {
+async function openMyAddress() {
   document.getElementById("profileHomeView").style.display = "none";
   document.getElementById("profileAddressPage").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
+  await loadSavedAddresses();
 }
 
 async function loadProfileDashboard(user) {
@@ -646,6 +647,50 @@ async function saveProfileDetails() {
   document.getElementById("profileDisplayName").textContent =
     data.user.user_metadata?.full_name || name;
   message.textContent = "Profile updated successfully.";
+}
+
+async function removeProfilePhoto() {
+  const confirmed = confirm("Are you sure you want to remove your profile photo?");
+  if (!confirmed) return;
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    alert("Please login again.");
+    return;
+  }
+
+  const oldPath = user.user_metadata?.avatar_path;
+
+  if (!oldPath) {
+    alert("No profile photo to remove.");
+    return;
+  }
+
+  const { error: updateError } = await supabaseClient.auth.updateUser({
+    data: { avatar_path: null }
+  });
+
+  if (updateError) {
+    alert("Could not remove profile photo: " + updateError.message);
+    return;
+  }
+
+  const { error: deleteError } = await supabaseClient.storage
+    .from("avatars")
+    .remove([oldPath]);
+
+  document.getElementById("profileAvatar").removeAttribute("src");
+  document.getElementById("profilePhotoInput").value = "";
+
+  if (deleteError) {
+    alert("Photo removed from profile, but storage cleanup failed: " + deleteError.message);
+    return;
+  }
+
+  document.getElementById("profileMessage").textContent =
+    "Profile photo removed successfully.";
 }
 
 async function uploadProfilePhoto() {
@@ -751,11 +796,190 @@ async function loadMyOrders(userId) {
       <p>Status: ${escapeProfileText(order.order_status || "Pending")}</p>
       <p>Amount: ₹${escapeProfileText(order.total_amount ?? "0")}</p>
       <small>${escapeProfileText(order.created_at ? new Date(order.created_at).toLocaleDateString() : "")}</small>
+      ${order.order_status === "placed" ? `
+        <button type="button" class="profile-back-btn"
+          onclick="cancelMyOrder('${order.id}')">Cancel Order</button>
+      ` : ""}
     </div>
   `).join("");
 
   document.getElementById("profileAddress").textContent =
     data[0].delivery_address || "No delivery address available.";
+}
+
+
+async function loadSavedAddresses() {
+  const box = document.getElementById("savedAddresses");
+  box.textContent = "Loading addresses...";
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    box.textContent = "Please login again.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("user_addresses")
+    .select("id, full_name, mobile, full_address, is_default")
+    .eq("customer_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Could not load addresses: " + error.message;
+    return;
+  }
+
+  if (!data?.length) {
+    box.textContent = "No saved addresses yet. Add your first address above.";
+    return;
+  }
+
+  box.innerHTML = data.map(address => `
+    <div class="profile-order-item">
+      <strong>${escapeProfileText(address.full_name)}</strong>
+      <p>Mobile: ${escapeProfileText(address.mobile)}</p>
+      <p>${escapeProfileText(address.full_address)}</p>
+      <button type="button" class="checkout-btn"
+        onclick="editMyAddress('${address.id}')">Edit</button>
+      <button type="button" class="profile-back-btn"
+        onclick="removeMyAddress('${address.id}')">Remove</button>
+    </div>
+  `).join("");
+}
+
+function resetAddressForm() {
+  document.getElementById("addressForm").reset();
+  document.getElementById("editAddressId").value = "";
+  document.getElementById("saveAddressBtn").textContent = "Add Address";
+  document.getElementById("addressMessage").textContent = "";
+}
+
+async function saveMyAddress(event) {
+  event.preventDefault();
+
+  const name = document.getElementById("addressName").value.trim();
+  const mobile = document.getElementById("addressMobile").value.trim();
+  const address = document.getElementById("addressFull").value.trim();
+  const editId = document.getElementById("editAddressId").value;
+  const message = document.getElementById("addressMessage");
+  const button = document.getElementById("saveAddressBtn");
+
+  if (!name || !address || !/^[6-9][0-9]{9}$/.test(mobile)) {
+    message.textContent = "Enter a valid name, address and 10 digit mobile number.";
+    return;
+  }
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "Please login again.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  const values = {
+    full_name: name,
+    mobile: mobile,
+    full_address: address
+  };
+
+  let result;
+
+  if (editId) {
+    result = await supabaseClient
+      .from("user_addresses")
+      .update(values)
+      .eq("id", editId)
+      .eq("customer_id", user.id);
+  } else {
+    result = await supabaseClient
+      .from("user_addresses")
+      .insert({ ...values, customer_id: user.id });
+  }
+
+  button.disabled = false;
+  button.textContent = editId ? "Update Address" : "Add Address";
+
+  if (result.error) {
+    message.textContent = "Save failed: " + result.error.message;
+    return;
+  }
+
+  message.textContent = editId
+    ? "Address updated successfully."
+    : "Address added successfully.";
+
+  resetAddressForm();
+  await loadSavedAddresses();
+}
+
+async function editMyAddress(id) {
+  const { data, error } = await supabaseClient
+    .from("user_addresses")
+    .select("id, full_name, mobile, full_address")
+    .eq("id", id)
+    .single();
+
+  if (error || !data) {
+    alert("Could not load this address.");
+    return;
+  }
+
+  document.getElementById("editAddressId").value = data.id;
+  document.getElementById("addressName").value = data.full_name;
+  document.getElementById("addressMobile").value = data.mobile;
+  document.getElementById("addressFull").value = data.full_address;
+  document.getElementById("saveAddressBtn").textContent = "Update Address";
+  document.getElementById("addressMessage").textContent = "Editing saved address.";
+  document.getElementById("addressForm").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+async function removeMyAddress(id) {
+  if (!confirm("Are you sure you want to remove this address?")) return;
+
+  const { error } = await supabaseClient
+    .from("user_addresses")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Could not remove address: " + error.message);
+    return;
+  }
+
+  resetAddressForm();
+  alert("Address removed successfully.");
+  await loadSavedAddresses();
+}
+
+async function cancelMyOrder(orderId) {
+  const confirmed = confirm(
+    "Are you sure you want to cancel this order?"
+  );
+
+  if (!confirmed) return;
+
+  const { data, error } = await supabaseClient.rpc(
+    "cancel_my_order",
+    { p_order_id: orderId }
+  );
+
+  if (error) {
+    alert("Order cancellation failed: " + error.message);
+    return;
+  }
+
+  alert("Order cancelled successfully.");
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (user) await loadMyOrders(user.id);
 }
 
 async function loadMyPrescriptions(userId) {

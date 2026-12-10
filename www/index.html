@@ -131,6 +131,9 @@
           <label for="profilePhotoInput" class="avatar-edit-btn">📷</label>
           <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfilePhoto()">
         </div>
+        <button type="button" class="profile-back-btn" onclick="removeProfilePhoto()">
+          🗑️ Remove Photo
+        </button>
         <h2 id="profileDisplayName">Customer</h2>
         <p id="profileDisplayEmail"></p>
         <p id="profileMessage"></p>
@@ -170,9 +173,34 @@
     <div id="profileAddressPage" style="display:none">
       <button class="profile-back-btn" onclick="showProfileHomeView()">← Back to Profile</button>
       <div class="profile-card">
-        <h2>📍 Delivery Address</h2>
-        <p>Your latest delivery address</p>
-        <div id="profileAddress">Loading address...</div>
+        <h2>📍 My Delivery Addresses</h2>
+        <p>Add, edit or remove your saved addresses.</p>
+
+        <form id="addressForm" onsubmit="saveMyAddress(event)">
+          <input type="hidden" id="editAddressId">
+
+          <label>Full Name</label>
+          <input id="addressName" type="text" required placeholder="Enter full name">
+
+          <label>Mobile Number</label>
+          <input id="addressMobile" type="tel" inputmode="numeric"
+            maxlength="10" pattern="[6-9][0-9]{9}" required
+            placeholder="10 digit mobile number">
+
+          <label>Full Delivery Address</label>
+          <textarea id="addressFull" required
+            placeholder="House no, street, area, city, PIN code"></textarea>
+
+          <button class="checkout-btn" id="saveAddressBtn" type="submit">
+            Add Address
+          </button>
+          <button type="button" class="profile-back-btn"
+            onclick="resetAddressForm()">Clear Form</button>
+          <p id="addressMessage"></p>
+        </form>
+
+        <h3>Saved Addresses</h3>
+        <div id="savedAddresses">Loading addresses...</div>
       </div>
     </div>
 
