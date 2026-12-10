@@ -952,7 +952,7 @@ async function loadMyOrders(userId) {
   }
 
   box.innerHTML = data.map(order => `
-    <div class="profile-order-item">
+    <div class="profile-order-item" data-prescription-id="${escapeProfileText(item.id)}">
       <strong>Order #${escapeProfileText(String(order.id).slice(0, 8))}</strong>
       <p>Status: ${escapeProfileText(order.order_status || "Pending")}</p>
       <p>Amount: ₹${escapeProfileText(order.total_amount ?? "0")}</p>
@@ -1300,7 +1300,22 @@ async function performPrescriptionRemoval(prescriptionId) {
     return;
   }
 
-  await loadMyPrescriptions(user.id, "Prescription removed successfully.");
+  const box = document.getElementById("profilePrescriptions");
+  if (box) {
+    const cards = box.querySelectorAll(".profile-order-item");
+    cards.forEach(card => {
+      if (card.dataset.prescriptionId === String(prescriptionId)) {
+        card.remove();
+      }
+    });
+
+    box.querySelector(".prescription-inline-success")?.remove();
+
+    const notice = document.createElement("div");
+    notice.className = "prescription-inline-success";
+    notice.textContent = "✓ Prescription removed successfully.";
+    box.insertBefore(notice, box.firstChild);
+  }
 }
 
 function escapeProfileText(value) {
