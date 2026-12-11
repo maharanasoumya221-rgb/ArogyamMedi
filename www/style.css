@@ -2861,3 +2861,178 @@ body {
     padding: 10px;
   }
 }
+
+/* ArogyamMedi - Professional Order Details */
+#orderDetailsPage {
+  max-width: 1000px;
+  margin: 24px auto;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e1eee7;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(7, 84, 63, 0.07);
+}
+
+#orderDetailsPage > h2,
+.order-details-number {
+  color: #07543f;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.order-details-subtitle {
+  color: #718278;
+  line-height: 1.6;
+}
+
+.order-details-section {
+  margin-top: 20px;
+  padding: 19px;
+  background: #f8fcf9;
+  border: 1px solid #e1eee7;
+  border-radius: 15px;
+}
+
+.order-details-section h3 {
+  margin: 0 0 14px;
+  color: #07543f;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.order-details-row {
+  margin: 9px 0;
+  color: #52675c;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.order-details-row strong {
+  color: #174b36;
+}
+
+.order-details-status {
+  margin-top: 15px;
+  padding: 14px 16px;
+  color: #07543f;
+  background: #edf8f1;
+  border: 1px solid #cce8d6;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.6;
+}
+
+.order-details-status.is-cancelled {
+  color: #a12626;
+  background: #fff1f0;
+  border-color: #f2c7c3;
+}
+
+.order-details-item,
+.order-prescription-card {
+  margin-top: 12px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e1eee7;
+  border-radius: 12px;
+}
+
+.order-details-item strong {
+  color: #174b36;
+  font-size: 14px;
+}
+
+.order-details-item p {
+  margin: 7px 0 0;
+  color: #718278;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.order-prescription-card > a {
+  display: inline-block;
+  margin-top: 12px;
+  color: #087b59;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: underline;
+}
+
+.order-prescription-image {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  max-height: 650px;
+  margin: 14px auto 0;
+  object-fit: contain;
+  background: #f3f7f4;
+  border: 1px solid #dce9e0;
+  border-radius: 12px;
+}
+
+.order-prescription-pdf {
+  display: block;
+  width: 100%;
+  height: 600px;
+  margin-top: 14px;
+  background: #ffffff;
+  border: 1px solid #dce9e0;
+  border-radius: 10px;
+}
+
+.order-details-error {
+  padding: 16px;
+  color: #a12626;
+  background: #fff1f0;
+  border-radius: 12px;
+  line-height: 1.6;
+}
+
+.order-view-details-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 11px 16px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #087b59, #07543f);
+  border: 0;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.order-view-details-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(7, 84, 63, 0.18);
+}
+
+.order-view-details-btn:focus-visible {
+  outline: 3px solid #8bd6b2;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  #orderDetailsPage {
+    width: calc(100% - 24px);
+    margin: 14px auto 25px;
+    padding: 17px 13px;
+    border-radius: 17px;
+  }
+
+  #orderDetailsPage > h2,
+  .order-details-number {
+    font-size: 20px;
+  }
+
+  .order-details-section {
+    padding: 14px;
+  }
+
+  .order-prescription-pdf {
+    height: 440px;
+  }
+}

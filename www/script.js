@@ -546,9 +546,12 @@ async function loadStaffOrders() {
     heading.textContent = "Order #" + String(order.id).slice(0, 8);
 
     const details = document.createElement("p");
+    const orderStatus = order.order_status || "Pending";
+    const isCancelled = orderStatus === "cancelled";
     details.textContent =
-      "Status: " + (order.order_status || "Pending") +
+      "Status: " + (isCancelled ? "CANCELLED · LOCKED" : orderStatus) +
       " | Total: ₹" + (order.total_amount ?? "N/A");
+    if (isCancelled) card.classList.add("order-cancelled");
 
     const address = document.createElement("p");
     address.textContent = "Delivery: " + (order.delivery_address || "Address unavailable");
@@ -558,7 +561,13 @@ async function loadStaffOrders() {
       ? new Date(order.created_at).toLocaleString()
       : "";
 
-    card.append(heading, details, address, date);
+    const viewButton = document.createElement("button");
+    viewButton.type = "button";
+    viewButton.className = "order-view-details-btn";
+    viewButton.textContent = "View Order Details";
+    viewButton.addEventListener("click", () => openOrderDetails(order.id));
+
+    card.append(heading, details, address, date, viewButton);
     box.appendChild(card);
   });
 }
@@ -829,6 +838,13 @@ function filterOwnerOrders() {
     }
     statusSelect.value = currentStatus;
     statusSelect.dataset.previousStatus = currentStatus;
+
+    if (currentStatus === "cancelled") {
+      statusLabel.textContent = "Order Status · Permanently Locked";
+      statusSelect.disabled = true;
+      statusSelect.setAttribute("aria-label", "Cancelled order status is permanently locked");
+      card.classList.add("order-cancelled");
+    }
     statusSelect.addEventListener("change", () =>
       updateOwnerOrderStatus(order.id, statusSelect.value, statusSelect)
     );
@@ -838,9 +854,211 @@ function filterOwnerOrders() {
       ? "Placed: " + new Date(order.created_at).toLocaleString()
       : "";
 
-    card.append(heading, branch, customer, address, total, statusLabel, statusSelect, date);
+    const viewButton = document.createElement("button");
+    viewButton.type = "button";
+    viewButton.className = "order-view-details-btn";
+    viewButton.textContent = "View Order Details";
+    viewButton.addEventListener("click", () => openOrderDetails(order.id));
+
+    card.append(heading, branch, customer, address, total, statusLabel, statusSelect, date, viewButton);
     box.appendChild(card);
   });
+}
+
+
+async function openOrderDetails(orderId) {
+  const isOwner = currentRole === "owner";
+  const isStaff = currentRole === "staff" && branchScopedClient && selectedBranchId;
+
+  if (!isOwner && !isStaff) {
+    alert("Owner or verified branch staff access required.");
+    return;
+  }
+
+  const client = isOwner ? supabaseClient : branchScopedClient;
+  const page = document.getElementById("orderDetailsPage");
+  const content = document.getElementById("orderDetailsContent");
+  if (!page || !content) return;
+
+  ["ownerDashboard", "staffDashboard", "ownerOrdersPage",
+   "staffOrdersPage", "ownerCustomersPage", "staffCustomersPage"]
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+
+  page.style.display = "block";
+  content.replaceChildren();
+  const loading = document.createElement("p");
+  loading.textContent = "Loading secure order details...";
+  content.appendChild(loading);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  try {
+    let query = client.from("orders").select("*").eq("id", orderId);
+    if (isStaff) query = query.eq("branch_id", selectedBranchId);
+
+    const { data: order, error } = await query.maybeSingle();
+    if (error || !order) throw new Error(error?.message || "Order not found or access denied.");
+    if (currentRole !== (isOwner ? "owner" : "staff")) return;
+
+    content.replaceChildren();
+
+    const addSection = (heading) => {
+      const section = document.createElement("section");
+      section.className = "order-details-section";
+      const title = document.createElement("h3");
+      title.textContent = heading;
+      section.appendChild(title);
+      content.appendChild(section);
+      return section;
+    };
+
+    const addRow = (parent, label, value) => {
+      const row = document.createElement("p");
+      row.className = "order-details-row";
+      const strong = document.createElement("strong");
+      strong.textContent = label + ": ";
+      row.append(strong, document.createTextNode(String(value ?? "Not available")));
+      parent.appendChild(row);
+    };
+
+    const heading = document.createElement("h2");
+    heading.className = "order-details-number";
+    heading.textContent = "Order #" + String(order.id).slice(0, 8).toUpperCase();
+    content.appendChild(heading);
+
+    const cancelled = order.order_status === "cancelled";
+    const status = document.createElement("div");
+    status.className = cancelled ? "order-details-status is-cancelled" : "order-details-status";
+    status.textContent = cancelled
+      ? "CANCELLED · PERMANENTLY LOCKED — No further processing or status changes allowed."
+      : "Order Status: " + (order.order_status || "Pending");
+    content.appendChild(status);
+
+    const customer = addSection("Customer Information");
+    addRow(customer, "Name", order.customer_name);
+    addRow(customer, "Mobile", order.mobile);
+
+    const delivery = addSection("Delivery Information");
+    addRow(delivery, "Address", order.delivery_address);
+    addRow(delivery, "Delivery Type", order.delivery_type);
+    addRow(delivery, "PIN Code", order.delivery_pincode);
+    addRow(delivery, "Area", order.delivery_area);
+    if (isOwner) addRow(delivery, "Branch", ownerBranchNames[order.branch_id] || "Unassigned");
+
+    const payment = addSection("Payment Information");
+    addRow(payment, "Total", "₹" + (order.total_amount ?? "N/A"));
+    addRow(payment, "Method", order.payment_method);
+    addRow(payment, "Payment Status", order.payment_status);
+    addRow(payment, "Placed", order.created_at ? new Date(order.created_at).toLocaleString() : "N/A");
+
+    const itemsBox = addSection("Ordered Medicines");
+    const { data: items, error: itemsError } = await client
+      .from("order_items")
+      .select("id, medicine_id, quantity, unit_price")
+      .eq("order_id", orderId);
+
+    if (itemsError) {
+      addRow(itemsBox, "Items", "Could not load: " + itemsError.message);
+    } else if (!items?.length) {
+      addRow(itemsBox, "Items", "No item records found.");
+    } else {
+      const ids = [...new Set(items.map(item => item.medicine_id).filter(Boolean))];
+      let names = {};
+      if (ids.length) {
+        const result = await client.from("medicines").select("id, name").in("id", ids);
+        (result.data || []).forEach(m => names[m.id] = m.name);
+      }
+
+      items.forEach((item, index) => {
+        const line = document.createElement("div");
+        line.className = "order-details-item";
+        const name = document.createElement("strong");
+        name.textContent = (index + 1) + ". " + (names[item.medicine_id] || "Medicine item");
+        const info = document.createElement("p");
+        info.textContent = "Quantity: " + item.quantity +
+          " | Unit price: ₹" + item.unit_price +
+          " | Subtotal: ₹" + (Number(item.quantity || 0) * Number(item.unit_price || 0)).toFixed(2);
+        line.append(name, info);
+        itemsBox.appendChild(line);
+      });
+    }
+
+    const prescriptionBox = addSection("Uploaded Prescription");
+    const result = await client.from("prescriptions")
+      .select("id, file_path, status, rejection_reason, created_at")
+      .eq("order_id", orderId)
+      .order("created_at", { ascending: false });
+
+    if (result.error) {
+      addRow(prescriptionBox, "Prescription", "Could not load: " + result.error.message);
+    } else if (!result.data?.length) {
+      addRow(prescriptionBox, "Prescription", "No prescription uploaded for this order.");
+    } else {
+      for (const item of result.data) {
+        const card = document.createElement("div");
+        card.className = "order-prescription-card";
+        addRow(card, "Review Status", item.status || "Pending");
+        if (item.rejection_reason) addRow(card, "Reason", item.rejection_reason);
+        if (item.created_at) addRow(card, "Uploaded", new Date(item.created_at).toLocaleString());
+
+        const signed = await client.storage.from("prescriptions")
+          .createSignedUrl(item.file_path, 300);
+
+        if (!signed.error && signed.data?.signedUrl) {
+          const url = signed.data.signedUrl;
+          const pdf = String(item.file_path).toLowerCase().endsWith(".pdf");
+
+          if (pdf) {
+            const frame = document.createElement("iframe");
+            frame.className = "order-prescription-pdf";
+            frame.src = url;
+            frame.title = "Uploaded prescription PDF";
+            frame.loading = "lazy";
+            card.appendChild(frame);
+          } else {
+            const image = document.createElement("img");
+            image.className = "order-prescription-image";
+            image.src = url;
+            image.alt = "Customer prescription";
+            image.loading = "lazy";
+            card.appendChild(image);
+          }
+
+          const link = document.createElement("a");
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = pdf ? "Open Prescription PDF" : "Open Full-size Prescription";
+          card.appendChild(link);
+        } else {
+          addRow(card, "Preview", "Secure preview unavailable.");
+        }
+        prescriptionBox.appendChild(card);
+      }
+    }
+  } catch (error) {
+    content.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "order-details-error";
+    message.textContent = "Could not load order details: " + (error.message || "Unknown error");
+    content.appendChild(message);
+  }
+}
+
+function closeOrderDetails() {
+  const page = document.getElementById("orderDetailsPage");
+  if (page) page.style.display = "none";
+
+  if (currentRole === "owner") {
+    document.getElementById("ownerOrdersPage").style.display = "block";
+  } else if (currentRole === "staff" && branchScopedClient && selectedBranchId) {
+    document.getElementById("staffOrdersPage").style.display = "block";
+  } else {
+    alert("Your session has changed. Please sign in again.");
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 async function updateOwnerOrderStatus(orderId, newStatus, select) {
@@ -849,33 +1067,49 @@ async function updateOwnerOrderStatus(orderId, newStatus, select) {
     "delivered", "cancelled", "prescription_pending"
   ];
 
+  const cachedOrder = ownerOrdersCache.find(order => order.id === orderId);
+  const previousStatus = select.dataset.previousStatus;
+
   if (currentRole !== "owner" || !allowedStatuses.includes(newStatus)) {
     alert("Invalid status or owner access required.");
-    select.value = select.dataset.previousStatus;
+    select.value = previousStatus;
     return;
   }
 
-  const previousStatus = select.dataset.previousStatus;
+  if (previousStatus === "cancelled" || cachedOrder?.order_status === "cancelled") {
+    select.value = "cancelled";
+    select.disabled = true;
+    alert("This order is cancelled and permanently locked.");
+    return;
+  }
+
   select.disabled = true;
 
-  const { error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from("orders")
     .update({ order_status: newStatus })
     .eq("id", orderId)
     .select("id, order_status")
     .maybeSingle();
 
-  select.disabled = false;
-
-  if (error) {
+  if (error || !data) {
     select.value = previousStatus;
-    alert("Could not update order status: " + error.message);
+    select.disabled = false;
+    alert("Could not update order status: " + (error?.message || "No order was updated."));
     return;
   }
 
-  select.dataset.previousStatus = newStatus;
-  const cachedOrder = ownerOrdersCache.find(order => order.id === orderId);
-  if (cachedOrder) cachedOrder.order_status = newStatus;
+  select.dataset.previousStatus = data.order_status;
+
+  if (cachedOrder) cachedOrder.order_status = data.order_status;
+
+  if (data.order_status === "cancelled") {
+    select.disabled = true;
+    alert("Order cancelled and permanently locked.");
+    return;
+  }
+
+  select.disabled = false;
   alert("Order status updated successfully.");
 }
 
