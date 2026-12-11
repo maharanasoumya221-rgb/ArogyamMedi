@@ -2395,3 +2395,43 @@ body {
     border-radius: 20px;
   }
 }
+
+/* PREMIUM STAFF BRANCH SELECT */
+.branch-gate-card {
+  border: 1px solid #e3eee8;
+  box-shadow: 0 12px 38px rgba(0, 80, 50, 0.12);
+}
+
+.branch-gate-card #staffBranchSelect {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 44px 0 16px;
+  margin-top: 9px;
+  border: 1.5px solid #d6e7de;
+  border-radius: 14px;
+  outline: none;
+  background-color: #f8fcf9;
+  color: #174d39;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: auto;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+              background-color 0.2s ease;
+}
+
+.branch-gate-card #staffBranchSelect:focus {
+  border-color: #087f5b;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(8, 127, 91, 0.12);
+}
+
+.branch-gate-card #staffBranchSelect option {
+  padding: 12px;
+  background: #ffffff;
+  color: #174d39;
+  font-weight: 500;
+}
+
