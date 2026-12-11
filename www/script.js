@@ -269,7 +269,9 @@ async function placeOrder() {
           <label for="checkoutPincode">Delivery PIN Code</label>
           <input id="checkoutPincode" type="text" inputmode="numeric"
             maxlength="6" pattern="[1-9][0-9]{5}"
-            placeholder="Enter 6 digit PIN code" required>
+            placeholder="Enter 6 digit PIN code" required
+            oninput="clearCheckoutPincodeMessage()">
+          <p id="checkoutPincodeMessage" class="checkout-field-message" role="status" aria-live="polite" hidden></p>
         </div>
 
         <div id="pickupBranchGroup" style="display:none;">
@@ -331,6 +333,14 @@ function updateCheckoutTotal() {
     "₹" + (subtotal + delivery);
 }
 
+function clearCheckoutPincodeMessage() {
+  const message = document.getElementById("checkoutPincodeMessage");
+  if (message) {
+    message.textContent = "";
+    message.hidden = true;
+  }
+}
+
 async function submitCustomerOrder(event) {
   event.preventDefault();
 
@@ -386,7 +396,12 @@ async function submitCustomerOrder(event) {
 
   if (error) {
     if (error.message?.includes("Sorry, delivery is not available in your area yet.")) {
-      alert("Sorry, delivery is not available in your area yet.");
+      const message = document.getElementById("checkoutPincodeMessage");
+      if (message) {
+        message.textContent = "Sorry, delivery is not available in your area yet.";
+        message.hidden = false;
+      }
+      document.getElementById("checkoutPincode")?.focus();
     } else {
       alert("Order failed: " + error.message);
     }

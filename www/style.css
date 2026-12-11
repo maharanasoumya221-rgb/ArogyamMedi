@@ -3188,3 +3188,20 @@ body {
     border-radius: 15px;
   }
 }
+
+
+/* Professional checkout PIN validation message */
+.checkout-field-message {
+  margin: 9px 0 0;
+  padding: 11px 13px;
+  border: 1px solid #f2caca;
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.checkout-field-message[hidden] {
+  display: none;
+}
