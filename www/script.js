@@ -446,13 +446,17 @@ async function loadPrescriptionOrderOptions(userId) {
     return;
   }
 
-  if (!data?.length) {
-    select.innerHTML = '<option value="">No orders available</option>';
+  const availableOrders = (data || []).filter(
+    order => order.order_status !== "cancelled"
+  );
+
+  if (!availableOrders.length) {
+    select.innerHTML = '<option value="">No eligible orders available</option>';
     return;
   }
 
   select.innerHTML = '<option value="">Select an order</option>' +
-    data.map(order => {
+    availableOrders.map(order => {
       const id = escapeProfileText(order.id);
       const shortId = escapeProfileText(String(order.id).slice(0, 8));
       const status = escapeProfileText(order.order_status || "Pending");
@@ -498,6 +502,23 @@ async function uploadPrescription() {
 
   if (userError || !user) {
     message.textContent = "Please log in again.";
+    return;
+  }
+
+  const { data: selectedOrder, error: selectedOrderError } = await supabaseClient
+    .from("orders")
+    .select("id, order_status")
+    .eq("id", orderId)
+    .eq("customer_id", user.id)
+    .maybeSingle();
+
+  if (selectedOrderError || !selectedOrder) {
+    message.textContent = "Could not verify this order. Please refresh and try again.";
+    return;
+  }
+
+  if (selectedOrder.order_status === "cancelled") {
+    message.textContent = "This order is cancelled and permanently locked. Prescription upload is not allowed.";
     return;
   }
 
@@ -1955,11 +1976,14 @@ function showProfileHomeView() {
   document.getElementById("profileHomeView").style.display = "block";
   document.getElementById("profileOrdersPage").style.display = "none";
   document.getElementById("profileAddressPage").style.display = "none";
+  document.getElementById("customerOrderDetailsPage").style.display = "none";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function openMyOrders() {
   document.getElementById("profileHomeView").style.display = "none";
+  document.getElementById("profileAddressPage").style.display = "none";
+  document.getElementById("customerOrderDetailsPage").style.display = "none";
   document.getElementById("profileOrdersPage").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2225,22 +2249,295 @@ async function loadMyOrders(userId) {
   }
 
   box.innerHTML = data.map(order => `
-    <div class="profile-order-item" data-order-id="${escapeProfileText(order.id)}">
+    <div class="profile-order-item customer-order-card"
+      data-order-id="${escapeProfileText(order.id)}"
+      role="button" tabindex="0" aria-label="View order details">
       <strong>Order #${escapeProfileText(String(order.id).slice(0, 8))}</strong>
       <p>Status: ${escapeProfileText(order.order_status || "Pending")}</p>
       <p>Amount: ₹${escapeProfileText(order.total_amount ?? "0")}</p>
       <small>${escapeProfileText(order.created_at ? new Date(order.created_at).toLocaleDateString() : "")}</small>
+      <p class="customer-order-view-hint">View order details →</p>
       ${order.order_status === "placed" ? `
-        <button type="button" class="profile-back-btn"
-          onclick="cancelMyOrder('${order.id}')">Cancel Order</button>
+        <button type="button" class="profile-back-btn customer-order-cancel-btn">
+          Cancel Order
+        </button>
       ` : ""}
     </div>
   `).join("");
+
+  box.querySelectorAll(".customer-order-card").forEach(card => {
+    const orderId = card.dataset.orderId;
+
+    card.addEventListener("click", event => {
+      if (event.target.closest(".customer-order-cancel-btn")) return;
+      openCustomerOrderDetails(orderId);
+    });
+
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        if (event.target.closest(".customer-order-cancel-btn")) return;
+        event.preventDefault();
+        openCustomerOrderDetails(orderId);
+      }
+    });
+
+    const cancelButton = card.querySelector(".customer-order-cancel-btn");
+    if (cancelButton) {
+      cancelButton.addEventListener("click", event => {
+        event.stopPropagation();
+        cancelMyOrder(orderId);
+      });
+    }
+  });
 
   document.getElementById("profileAddress").textContent =
     data[0].delivery_address || "No delivery address available.";
 }
 
+async function openCustomerOrderDetails(orderId) {
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    alert("Please login first.");
+    return;
+  }
+
+  document.getElementById("profileHomeView").style.display = "none";
+  document.getElementById("profileOrdersPage").style.display = "none";
+  document.getElementById("profileAddressPage").style.display = "none";
+  document.getElementById("customerOrderDetailsPage").style.display = "block";
+
+  const content = document.getElementById("customerOrderDetailsContent");
+  content.textContent = "Loading order details...";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  const { data: order, error } = await supabaseClient
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .eq("customer_id", user.id)
+    .maybeSingle();
+
+  if (error || !order) {
+    content.textContent = error
+      ? "Could not load order: " + error.message
+      : "Order not found.";
+    return;
+  }
+
+  const safe = value => escapeProfileText(value ?? "—");
+  const dateText = order.created_at
+    ? new Date(order.created_at).toLocaleString()
+    : "—";
+
+  let customerBranchName = "—";
+  if (order.branch_id) {
+    const { data: branchData } = await supabaseClient
+      .from("branches")
+      .select("branch_name")
+      .eq("id", order.branch_id)
+      .maybeSingle();
+
+    customerBranchName =
+      branchData?.branch_name || ownerBranchNames[order.branch_id] || "Branch details unavailable";
+  }
+
+  content.innerHTML = `
+    <section class="customer-order-detail-section">
+      <h3>Order Information</h3>
+      <p><strong>Order ID:</strong> ${safe(order.id)}</p>
+      <p><strong>Order Date:</strong> ${safe(dateText)}</p>
+      <p><strong>Status:</strong> <span class="customer-order-status">${safe(order.order_status || "Pending")}</span></p>
+    </section>
+    <section class="customer-order-detail-section">
+      <h3>Delivery Information</h3>
+      <p><strong>Address:</strong> ${safe(order.delivery_address)}</p>
+      <p><strong>PIN Code:</strong> ${safe(order.delivery_pincode)}</p>
+      <p><strong>Delivery Area:</strong> ${safe(order.delivery_area)}</p>
+      <p><strong>Assigned Branch:</strong> ${safe(customerBranchName)}</p>
+    </section>
+    <section class="customer-order-detail-section">
+      <h3>Payment Information</h3>
+      <p><strong>Method:</strong> ${safe(order.payment_method)}</p>
+      <p><strong>Payment Status:</strong> ${safe(order.payment_status)}</p>
+      <p><strong>Total Amount:</strong> ₹${safe(order.total_amount ?? "0")}</p>
+    </section>
+    <section class="customer-order-detail-section">
+      <h3>Ordered Medicines</h3>
+      <div id="customerOrderItems">Loading items...</div>
+    </section>
+    <section class="customer-order-detail-section">
+      <h3>Prescription</h3>
+      <div id="customerOrderPrescription">Loading prescription...</div>
+    </section>
+  `;
+
+  const { data: items, error: itemsError } = await supabaseClient
+    .from("order_items")
+    .select("id, medicine_id, quantity, unit_price")
+    .eq("order_id", orderId);
+
+  const itemsBox = document.getElementById("customerOrderItems");
+
+  if (itemsError) {
+    itemsBox.textContent = "Could not load medicines: " + itemsError.message;
+  } else if (!items?.length) {
+    itemsBox.textContent = "No medicine items found.";
+  } else {
+    const medicineIds = [...new Set(items.map(item => item.medicine_id).filter(Boolean))];
+    let medicines = [];
+
+    if (medicineIds.length) {
+      const { data: medicineData } = await supabaseClient
+        .from("medicines")
+        .select("id, name")
+        .in("id", medicineIds);
+      medicines = medicineData || [];
+    }
+
+    const medicineNames = new Map(medicines.map(m => [String(m.id), m.name]));
+
+    itemsBox.innerHTML = items.map(item => {
+      const name = medicineNames.get(String(item.medicine_id)) || "Medicine";
+      const quantity = Number(item.quantity) || 0;
+      const price = Number(item.unit_price) || 0;
+      return `
+        <div class="customer-order-medicine-item">
+          <strong>${safe(name)}</strong>
+          <p>Quantity: ${safe(quantity)} × ₹${safe(price.toFixed(2))}</p>
+          <p><strong>Subtotal: ₹${safe((quantity * price).toFixed(2))}</strong></p>
+        </div>
+      `;
+    }).join("");
+  }
+
+  const prescriptionBox = document.getElementById("customerOrderPrescription");
+  const { data: prescriptions, error: prescriptionError } = await supabaseClient
+    .from("prescriptions")
+    .select("id, file_path, status, rejection_reason, created_at, verified_by_name, verified_by_role, verified_at, pharmacist_name")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: false });
+
+  if (prescriptionError) {
+    prescriptionBox.textContent =
+      "Could not load prescription: " + prescriptionError.message;
+  } else if (!prescriptions?.length) {
+    prescriptionBox.textContent = "No prescription uploaded for this order.";
+  } else {
+    prescriptionBox.innerHTML = prescriptions.map((item, index) => `
+      <div class="customer-order-prescription-item" data-prescription-index="${index}">
+        <p><strong>Status:</strong> ${safe(item.status || "Pending")}</p>
+        <p><strong>Uploaded:</strong> ${safe(item.created_at ? new Date(item.created_at).toLocaleString() : "—")}</p>
+        ${item.pharmacist_name ? `<p><strong>Pharmacist:</strong> ${safe(item.pharmacist_name)}</p>` : ""}
+        ${item.verified_by_name ? `<p><strong>Reviewed by:</strong> ${safe(item.verified_by_name)}${item.verified_by_role ? " (" + safe(item.verified_by_role) + ")" : ""}</p>` : ""}
+        ${item.verified_at ? `<p><strong>Review Date:</strong> ${safe(new Date(item.verified_at).toLocaleString())}</p>` : ""}
+        ${item.rejection_reason ? `<p class="customer-prescription-rejection"><strong>Rejection Reason:</strong> ${safe(item.rejection_reason)}</p>` : ""}
+        ${item.status === "rejected" ? `<button type="button" class="profile-back-btn customer-prescription-resubmit-btn">Resubmit Prescription</button>` : ""}
+        <div class="customer-prescription-preview">Loading secure file preview...</div>
+      </div>
+    `).join("");
+
+    prescriptionBox.querySelectorAll(".customer-prescription-resubmit-btn")
+      .forEach(button => {
+        button.addEventListener("click", () => {
+          resubmitCustomerPrescription(order.id);
+        });
+      });
+
+    for (let index = 0; index < prescriptions.length; index++) {
+      const item = prescriptions[index];
+      const preview = prescriptionBox.querySelector(
+        `[data-prescription-index="${index}"] .customer-prescription-preview`
+      );
+
+      if (!item.file_path) {
+        preview.textContent = "Prescription file is unavailable.";
+        continue;
+      }
+
+      const { data: signedData, error: signedError } =
+        await supabaseClient.storage.from("prescriptions")
+          .createSignedUrl(item.file_path, 300);
+
+      if (signedError || !signedData?.signedUrl) {
+        preview.textContent = "Could not securely load prescription preview.";
+        continue;
+      }
+
+      const url = signedData.signedUrl;
+      if (String(item.file_path).toLowerCase().endsWith(".pdf")) {
+        preview.innerHTML = `
+          <iframe title="Prescription PDF" src="${safe(url)}"
+            class="customer-prescription-pdf"></iframe>
+          <a href="${safe(url)}" target="_blank" rel="noopener">Open PDF</a>
+        `;
+      } else {
+        preview.innerHTML = `
+          <a href="${safe(url)}" target="_blank" rel="noopener">
+            <img src="${safe(url)}" alt="Uploaded prescription"
+              class="customer-prescription-image">
+          </a>
+        `;
+      }
+    }
+  }
+
+  if (order.order_status === "placed") {
+    const cancelWrap = document.createElement("div");
+    cancelWrap.className = "customer-order-cancel-wrap";
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.className = "profile-back-btn";
+    cancelButton.textContent = "Cancel Order";
+    cancelButton.addEventListener("click", () => cancelMyOrder(order.id));
+    cancelWrap.appendChild(cancelButton);
+    content.appendChild(cancelWrap);
+  }
+
+  const supportButton = document.createElement("button");
+  supportButton.type = "button";
+  supportButton.className = "customer-prescription-resubmit-btn";
+  supportButton.textContent = "💬 Contact Support";
+  supportButton.addEventListener("click", openCustomerSupport);
+  content.appendChild(supportButton);
+}
+
+function closeCustomerOrderDetails() {
+  document.getElementById("customerOrderDetailsPage").style.display = "none";
+  document.getElementById("profileOrdersPage").style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function resubmitCustomerPrescription(orderId) {
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+
+  if (error || !user) {
+    alert("Please login first.");
+    return;
+  }
+
+  await loadPrescriptionOrderOptions(user.id);
+
+  const orderSelect = document.getElementById("prescriptionOrder");
+  if (!orderSelect || !Array.from(orderSelect.options).some(option => option.value === String(orderId))) {
+    alert("This order is not available for prescription upload. Please refresh and try again.");
+    return;
+  }
+
+  showHome();
+  orderSelect.value = String(orderId);
+
+  const message = document.getElementById("uploadMessage");
+  if (message) {
+    message.textContent = "Select your new prescription file for this rejected order.";
+  }
+
+  const section = document.querySelector(".prescription");
+  if (section) {
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
 
 async function loadSavedAddresses() {
   const box = document.getElementById("savedAddresses");
@@ -2414,6 +2711,11 @@ async function cancelMyOrder(orderId) {
   alert("Order cancelled successfully.");
   const { data: { user } } = await supabaseClient.auth.getUser();
   if (user) await loadMyOrders(user.id);
+
+  const detailsPage = document.getElementById("customerOrderDetailsPage");
+  if (detailsPage && detailsPage.style.display !== "none") {
+    closeCustomerOrderDetails();
+  }
 }
 
 async function loadMyPrescriptions(userId, successMessage = "") {
