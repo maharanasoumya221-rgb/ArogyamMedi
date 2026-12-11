@@ -3036,3 +3036,155 @@ body {
     height: 440px;
   }
 }
+
+/* AROGYAMMEDI - PREMIUM BRANCH SETTINGS */
+#branchSettingsPage {
+  width: min(100% - 28px, 900px);
+  margin: 22px auto 42px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e1eee7;
+  border-radius: 22px;
+  box-shadow: 0 12px 35px rgba(15, 70, 48, 0.07);
+}
+
+.branch-settings-heading {
+  padding: 25px 22px;
+  margin-bottom: 24px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #075c43, #0b9870);
+  color: #ffffff;
+}
+
+.branch-settings-heading p:first-child {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #c8f4df;
+}
+
+.branch-settings-heading h2 {
+  margin: 8px 0;
+  font-size: clamp(23px, 5vw, 30px);
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.branch-settings-heading p:last-child {
+  margin: 0;
+  color: #e1fff0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+#branchSettingsPage .branch-code-management {
+  margin-top: 18px;
+  padding: 22px;
+  border: 1px solid #e0eee6;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff, #f6fbf8);
+  box-shadow: 0 7px 22px rgba(0, 80, 50, 0.055);
+}
+
+#branchSettingsPage .branch-code-management h2 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+#branchSettingsPage .branch-code-management textarea,
+#branchSettingsPage .branch-code-management select,
+#branchSettingsPage .branch-code-management input {
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 14px;
+  border: 1px solid #d6e7de;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #174d39;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+#branchSettingsPage .branch-code-management textarea {
+  min-height: 95px;
+  resize: vertical;
+}
+
+#branchSettingsPage .branch-code-management select:focus,
+#branchSettingsPage .branch-code-management input:focus,
+#branchSettingsPage .branch-code-management textarea:focus {
+  border-color: #087f5b;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.11);
+}
+
+#branchSettingsPage .branch-code-management button {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #087f5b, #07966c);
+  box-shadow: 0 5px 13px rgba(8, 127, 91, 0.15);
+  transition: transform .2s, box-shadow .2s, opacity .2s;
+}
+
+#branchSettingsPage .branch-code-management button:active {
+  transform: scale(.98);
+}
+
+#branchSettingsPage .branch-code-management button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+#branchSettingsPage .branch-code-management [role="status"] {
+  min-height: 20px;
+  margin-top: 12px;
+  color: #087f5b;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#branchServiceAreasList {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #e0eee6;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+#branchServiceAreasList h3 {
+  margin: 0 0 13px;
+  color: #174d39;
+  font-size: 16px;
+}
+
+#branchServiceAreasList p {
+  color: #718078;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  #branchSettingsPage {
+    width: calc(100% - 20px);
+    margin: 12px auto 28px;
+    padding: 13px;
+    border-radius: 18px;
+  }
+
+  .branch-settings-heading {
+    padding: 21px 17px;
+    border-radius: 15px;
+  }
+
+  #branchSettingsPage .branch-code-management {
+    padding: 17px 14px;
+    margin-top: 14px;
+    border-radius: 15px;
+  }
+}

@@ -74,10 +74,7 @@
 
     <label for="staffBranchSelect">Select Branch</label>
     <select id="staffBranchSelect">
-      <option value="">Choose your branch</option>
-      <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
-      <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
-      <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
+      <option value="">Loading available branches...</option>
     </select>
 
     <label for="staffBranchCode">Branch Access Code</label>
@@ -381,52 +378,80 @@
         <p>Monitor payment records.</p>
       </div>
       <div class="dashboard-card" onclick="openSupportInbox()" role="button" tabindex="0"><span>💬</span><h3>Support Inbox</h3><p>View and reply to customer messages.</p></div>
-      <div class="dashboard-card">
-        <span>⚙️</span>
-        <h3>Business Settings</h3>
-        <p>Manage delivery and business settings.</p>
+      <div class="dashboard-card" onclick="openBranchSettings()" role="button" tabindex="0">
+        <span>🏢</span>
+        <h3>Branch Settings</h3>
+        <p>Create branches, manage delivery PIN codes and secure staff access.</p>
       </div>
     </div>
   </section>
-  <section class="admin-panel branch-code-management">
+</main>
+
+<section id="branchSettingsPage" class="admin-panel" style="display:none">
+  <button type="button" class="profile-back-btn" onclick="closeBranchSettings()">← Back to Dashboard</button>
+  <div class="branch-settings-heading">
+    <p>AROGYAMMEDI • BUSINESS CONFIGURATION</p>
+    <h2>🏢 Branch Settings</h2>
+    <p>Manage branches, delivery service areas and secure staff access.</p>
+  </div>
+
+  <section class="branch-code-management">
+    <h2>＋ Create New Branch</h2>
+    <p>Add a new business branch to your ArogyamMedi network.</p>
+    <div class="dashboard-settings">
+      <label for="newBranchName">Branch Name</label>
+      <input id="newBranchName" type="text" maxlength="80" placeholder="e.g. Khandapada">
+      <label for="newBranchCode">Unique Branch Code</label>
+      <input id="newBranchCode" type="text" maxlength="40" placeholder="e.g. khandapada">
+      <label for="newBranchAddress">Branch Address (Optional)</label>
+      <textarea id="newBranchAddress" rows="3" maxlength="300" placeholder="Enter complete branch address"></textarea>
+      <button type="button" id="createBranchButton" onclick="createNewBranch()">Create Branch</button>
+      <p id="createBranchMessage" role="status">Secure branch creation setup is pending.</p>
+    </div>
+  </section>
+
+  <section class="branch-code-management">
+    <h2>📍 Service Areas &amp; PIN Codes</h2>
+    <p>Assign six-digit delivery PIN codes and area names to each branch.</p>
+    <div class="dashboard-settings">
+      <label for="serviceAreaBranchSelect">Select Branch</label>
+      <select id="serviceAreaBranchSelect" onchange="loadBranchServiceAreas()"><option value="">Choose a branch</option></select>
+      <label for="serviceAreaPincode">6-Digit PIN Code</label>
+      <input id="serviceAreaPincode" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 752081">
+      <label for="serviceAreaName">Area / Post Office Name</label>
+      <input id="serviceAreaName" type="text" maxlength="100" placeholder="e.g. Nandighore B.O">
+      <button type="button" id="addServiceAreaButton" onclick="addBranchServiceArea()">Add Service Area</button>
+      <p id="serviceAreaMessage" role="status">Secure service-area management setup is pending.</p>
+    </div>
+    <div id="branchServiceAreasList"></div>
+  </section>
+
+  <section class="branch-code-management">
     <h2>🔐 Branch Access Code Management</h2>
     <p>Set or reset secure access codes for your branches.</p>
-
     <div class="dashboard-settings">
       <label for="ownerBranchSelect">Select Branch</label>
       <select id="ownerBranchSelect">
         <option value="">Choose a branch</option>
-        <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
-        <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
-        <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
       </select>
-
       <label for="ownerBranchCode">New Branch Access Code</label>
-      <input id="ownerBranchCode" type="password"
-        minlength="8" maxlength="64"
-        placeholder="Enter a new secure code"
-        autocomplete="new-password">
-
-      <button type="button" onclick="setOwnerBranchCode()">
-        Save / Reset Branch Code
-      </button>
+      <input id="ownerBranchCode" type="password" minlength="8" maxlength="64"
+        placeholder="Enter a new secure code" autocomplete="new-password">
+      <button type="button" onclick="setOwnerBranchCode()">Save / Reset Branch Code</button>
       <p id="ownerBranchCodeMessage" role="status"></p>
     </div>
   </section>
-</main>
+</section>
 
 
 <section id="ownerOrdersPage" class="admin-panel" style="display:none">
   <button type="button" class="profile-back-btn" onclick="closeOwnerManagement()">← Back to Dashboard</button>
   <h2>All Branch Orders</h2>
-  <p>Manage customer orders across Nayagarh, Odagaon and Daspalla.</p>
+  <p>Manage customer orders across all active ArogyamMedi branches.</p>
   <div class="dashboard-settings">
     <label for="ownerOrderBranchFilter">Select Branch</label>
     <select id="ownerOrderBranchFilter" onchange="loadOwnerOrders()">
       <option value="">All Branches</option>
-      <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
-      <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
-      <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
     </select>
     <label for="ownerOrderStatusFilter">Order Status</label>
     <select id="ownerOrderStatusFilter" onchange="loadOwnerOrders()">
@@ -462,9 +487,6 @@
     <label for="ownerCustomerBranchFilter">Select Branch</label>
     <select id="ownerCustomerBranchFilter" onchange="loadOwnerCustomers()">
       <option value="">All Branches</option>
-      <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
-      <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
-      <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
     </select>
     <input type="search" id="ownerCustomerSearch" placeholder="Search customer name or mobile..." oninput="filterOwnerCustomers()">
     <button type="button" onclick="loadOwnerCustomers()">↻ Refresh Customers</button>

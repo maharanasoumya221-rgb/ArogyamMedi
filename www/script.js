@@ -265,6 +265,20 @@ async function placeOrder() {
           <option value="store_pickup">Store Pickup - Free</option>
         </select>
 
+        <div id="checkoutPincodeGroup">
+          <label for="checkoutPincode">Delivery PIN Code</label>
+          <input id="checkoutPincode" type="text" inputmode="numeric"
+            maxlength="6" pattern="[1-9][0-9]{5}"
+            placeholder="Enter 6 digit PIN code" required>
+        </div>
+
+        <div id="pickupBranchGroup" style="display:none;">
+          <label for="pickupBranchSelect">Select Pickup Store</label>
+          <select id="pickupBranchSelect">
+            <option value="">Choose pickup store</option>
+          </select>
+        </div>
+
         <div class="cart-summary">
           <div><span>Subtotal</span><strong>₹${subtotal}</strong></div>
           <div><span>Delivery</span><strong id="checkoutDelivery">₹40</strong></div>
@@ -282,6 +296,18 @@ async function placeOrder() {
   `;
 
   document.getElementById("checkoutName").value = name;
+
+  const pickupSelect = document.getElementById("pickupBranchSelect");
+  if (activeBranches.length) {
+    pickupSelect.replaceChildren(
+      new Option("Choose pickup store", ""),
+      ...activeBranches.map(branch => new Option(branch.branch_name, branch.id))
+    );
+  } else {
+    pickupSelect.replaceChildren(new Option("No active stores available", ""));
+  }
+
+  updateCheckoutTotal();
 }
 
 function updateCheckoutTotal() {
@@ -289,9 +315,16 @@ function updateCheckoutTotal() {
     (sum, item) => sum + Number(item.price) * item.quantity, 0
   );
 
-  const delivery =
-    document.getElementById("deliveryType").value === "home_delivery"
-      ? 40 : 0;
+  const deliveryType = document.getElementById("deliveryType").value;
+  const homeDelivery = deliveryType === "home_delivery";
+  const delivery = homeDelivery ? 40 : 0;
+
+  document.getElementById("checkoutPincodeGroup").style.display =
+    homeDelivery ? "block" : "none";
+  document.getElementById("pickupBranchGroup").style.display =
+    homeDelivery ? "none" : "block";
+  document.getElementById("checkoutPincode").required = homeDelivery;
+  document.getElementById("pickupBranchSelect").required = !homeDelivery;
 
   document.getElementById("checkoutDelivery").textContent = "₹" + delivery;
   document.getElementById("checkoutGrandTotal").textContent =
@@ -310,10 +343,23 @@ async function submitCustomerOrder(event) {
   const mobile = document.getElementById("checkoutMobile").value.trim();
   const address = document.getElementById("checkoutAddress").value.trim();
   const deliveryType = document.getElementById("deliveryType").value;
+  const deliveryPincode = document.getElementById("checkoutPincode").value.trim();
+  const pickupBranchId = document.getElementById("pickupBranchSelect").value;
   const button = document.getElementById("confirmOrderBtn");
 
   if (!/^[6-9][0-9]{9}$/.test(mobile)) {
     alert("Enter a valid 10 digit mobile number.");
+    return;
+  }
+
+  if (deliveryType === "home_delivery" &&
+      !/^[1-9][0-9]{5}$/.test(deliveryPincode)) {
+    alert("Enter a valid 6 digit PIN code.");
+    return;
+  }
+
+  if (deliveryType === "store_pickup" && !pickupBranchId) {
+    alert("Please select a pickup store.");
     return;
   }
 
@@ -332,12 +378,18 @@ async function submitCustomerOrder(event) {
       p_mobile: mobile,
       p_delivery_address: address,
       p_delivery_type: deliveryType,
-      p_items: items
+      p_items: items,
+      p_delivery_pincode: deliveryType === "home_delivery" ? deliveryPincode : null,
+      p_pickup_branch_id: deliveryType === "store_pickup" ? pickupBranchId : null
     }
   );
 
   if (error) {
-    alert("Order failed: " + error.message);
+    if (error.message?.includes("Sorry, delivery is not available in your area yet.")) {
+      alert("Sorry, delivery is not available in your area yet.");
+    } else {
+      alert("Order failed: " + error.message);
+    }
     button.disabled = false;
     button.textContent = "Place Order";
     return;
@@ -485,14 +537,10 @@ function openStaffOrders() {
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("staffOrdersPage").style.display = "block";
 
-  const names = {
-    "64f90ed9-8762-4db3-b7b6-067bc5a1615e": "Nayagarh",
-    "2baa0b6c-5ca3-438d-b232-a10663a1da53": "Odagaon",
-    "8b8de178-2f91-43fe-810b-e868e3f7f7f7": "Daspalla"
-  };
+
 
   document.getElementById("staffOrdersBranch").textContent =
-    "Showing orders for " + (names[selectedBranchId] || "Selected Branch");
+    "Showing orders for " + (ownerBranchNames[selectedBranchId] || "Selected Branch");
 
   loadStaffOrders();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -582,14 +630,10 @@ function openStaffCustomers() {
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("staffCustomersPage").style.display = "block";
 
-  const names = {
-    "64f90ed9-8762-4db3-b7b6-067bc5a1615e": "Nayagarh",
-    "2baa0b6c-5ca3-438d-b232-a10663a1da53": "Odagaon",
-    "8b8de178-2f91-43fe-810b-e868e3f7f7f7": "Daspalla"
-  };
+
 
   document.getElementById("staffCustomersBranch").textContent =
-    "Showing customers who ordered from " + (names[selectedBranchId] || "Selected Branch");
+    "Showing customers who ordered from " + (ownerBranchNames[selectedBranchId] || "Selected Branch");
 
   loadStaffCustomers();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -694,11 +738,245 @@ function filterStaffCustomers() {
 }
 
 
-const ownerBranchNames = {
-  "64f90ed9-8762-4db3-b7b6-067bc5a1615e": "Nayagarh",
-  "2baa0b6c-5ca3-438d-b232-a10663a1da53": "Odagaon",
-  "8b8de178-2f91-43fe-810b-e868e3f7f7f7": "Daspalla"
-};
+let ownerBranchNames = {};
+let activeBranches = [];
+
+async function loadActiveBranches() {
+  activeBranches = [];
+  const { data, error } = await supabaseClient
+    .from("branches")
+    .select("id, branch_name")
+    .eq("is_active", true)
+    .order("branch_name", { ascending: true });
+
+  const selectors = [
+    ["staffBranchSelect", "Choose your branch"],
+    ["ownerBranchSelect", "Choose a branch"],
+    ["serviceAreaBranchSelect", "Choose a branch"],
+    ["ownerOrderBranchFilter", "All Branches"],
+    ["ownerCustomerBranchFilter", "All Branches"]
+  ];
+
+  if (error) {
+    console.error("Active branch loading failed:", error);
+    selectors.forEach(([id, placeholder]) => {
+      const select = document.getElementById(id);
+      if (select) {
+        select.replaceChildren(new Option("Could not load branches", ""));
+      }
+    });
+    return;
+  }
+
+  activeBranches = data || [];
+
+  ownerBranchNames = Object.fromEntries(
+    activeBranches.map(branch => [branch.id, branch.branch_name])
+  );
+
+  selectors.forEach(([id, placeholder]) => {
+    const select = document.getElementById(id);
+    if (!select) return;
+
+    const options = [new Option(placeholder, "")];
+
+    (data || []).forEach(branch => {
+      options.push(new Option(branch.branch_name, branch.id));
+    });
+
+    select.replaceChildren(...options);
+  });
+}
+
+async function createNewBranch() {
+  const nameInput = document.getElementById("newBranchName");
+  const codeInput = document.getElementById("newBranchCode");
+  const addressInput = document.getElementById("newBranchAddress");
+  const message = document.getElementById("createBranchMessage");
+  const button = document.getElementById("createBranchButton");
+
+  if (currentRole !== "owner") {
+    message.textContent = "Owner access required.";
+    return;
+  }
+
+  const branchName = nameInput.value.trim();
+  const branchCode = codeInput.value.trim().toLowerCase();
+  const address = addressInput.value.trim();
+
+  if (branchName.length < 2 || branchName.length > 80) {
+    message.textContent = "Branch name must be 2 to 80 characters.";
+    return;
+  }
+
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(branchCode) || branchCode.length > 40) {
+    message.textContent = "Use a unique branch code with lowercase letters, numbers or hyphens.";
+    return;
+  }
+
+  if (address.length > 250) {
+    message.textContent = "Branch address cannot exceed 250 characters.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Creating branch securely...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "owner_create_branch",
+      {
+        p_branch_name: branchName,
+        p_branch_code: branchCode,
+        p_shop_address: address || null
+      }
+    );
+
+    if (error || !data) {
+      console.error("Branch creation failed:", error);
+      message.textContent = error?.message || "Could not create branch.";
+      return;
+    }
+
+    nameInput.value = "";
+    codeInput.value = "";
+    addressInput.value = "";
+
+    await loadActiveBranches();
+
+    document.getElementById("serviceAreaBranchSelect").value = data;
+    document.getElementById("ownerBranchSelect").value = data;
+    await loadBranchServiceAreas();
+
+    message.textContent = "Branch created successfully. Set its staff access code below.";
+  } catch (error) {
+    console.error("Branch creation error:", error);
+    message.textContent = error.message || "Unexpected error creating branch.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+
+async function loadBranchServiceAreas() {
+  const branchId = document.getElementById("serviceAreaBranchSelect").value;
+  const box = document.getElementById("branchServiceAreasList");
+
+  if (currentRole !== "owner") {
+    box.textContent = "Owner access required.";
+    return;
+  }
+
+  if (!branchId) {
+    box.textContent = "Select a branch to view its delivery PIN codes and areas.";
+    return;
+  }
+
+  box.textContent = "Loading service areas...";
+
+  const { data, error } = await supabaseClient
+    .from("branch_service_areas")
+    .select("id, pincode, area_name")
+    .eq("branch_id", branchId)
+    .order("pincode", { ascending: true })
+    .order("area_name", { ascending: true });
+
+  if (error) {
+    console.error("Service area loading failed:", error);
+    box.textContent = "Could not load service areas: " + error.message;
+    return;
+  }
+
+  box.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Registered Delivery Areas (" + (data || []).length + ")";
+  box.appendChild(heading);
+
+  if (!data || !data.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No delivery areas registered for this branch yet.";
+    box.appendChild(empty);
+    return;
+  }
+
+  data.forEach(area => {
+    const item = document.createElement("div");
+    item.className = "branch-service-area-item";
+
+    const name = document.createElement("strong");
+    name.textContent = area.area_name;
+
+    const pin = document.createElement("span");
+    pin.textContent = "PIN: " + area.pincode;
+
+    item.append(name, pin);
+    box.appendChild(item);
+  });
+}
+
+async function addBranchServiceArea() {
+  const branchId = document.getElementById("serviceAreaBranchSelect").value;
+  const pinInput = document.getElementById("serviceAreaPincode");
+  const areaInput = document.getElementById("serviceAreaName");
+  const message = document.getElementById("serviceAreaMessage");
+  const button = document.getElementById("addServiceAreaButton");
+
+  if (currentRole !== "owner") {
+    message.textContent = "Owner access required.";
+    return;
+  }
+
+  const pincode = pinInput.value.trim();
+  const areaName = areaInput.value.trim();
+
+  if (!branchId) {
+    message.textContent = "Please select a branch.";
+    return;
+  }
+
+  if (!/^[1-9][0-9]{5}$/.test(pincode)) {
+    message.textContent = "Enter a valid 6-digit PIN code.";
+    return;
+  }
+
+  if (areaName.length < 2 || areaName.length > 100) {
+    message.textContent = "Area name must be 2 to 100 characters.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Adding delivery area securely...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "owner_add_branch_service_area",
+      {
+        p_branch_id: branchId,
+        p_pincode: pincode,
+        p_area_name: areaName
+      }
+    );
+
+    if (error || !data) {
+      console.error("Service area addition failed:", error);
+      message.textContent = error?.message || "Could not add service area.";
+      return;
+    }
+
+    pinInput.value = "";
+    areaInput.value = "";
+    message.textContent = "Delivery PIN code and area added successfully.";
+
+    await loadBranchServiceAreas();
+  } catch (error) {
+    console.error("Service area addition error:", error);
+    message.textContent = error.message || "Unexpected error adding service area.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 let ownerOrdersCache = [];
 let ownerCustomersCache = [];
 
@@ -732,6 +1010,37 @@ function closeOwnerManagement() {
   if (currentRole === "owner") {
     document.getElementById("ownerDashboard").style.display = "block";
   }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openBranchSettings() {
+  if (currentRole !== "owner") {
+    alert("Owner access required.");
+    return;
+  }
+
+  document.getElementById("ownerDashboard").style.display = "none";
+  document.getElementById("ownerOrdersPage").style.display = "none";
+  document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("branchSettingsPage").style.display = "block";
+
+  const serviceAreaSelect = document.getElementById("serviceAreaBranchSelect");
+
+  if (!serviceAreaSelect.value && serviceAreaSelect.options.length > 1) {
+    serviceAreaSelect.value = serviceAreaSelect.options[1].value;
+  }
+
+  loadBranchServiceAreas();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeBranchSettings() {
+  document.getElementById("branchSettingsPage").style.display = "none";
+
+  if (currentRole === "owner") {
+    document.getElementById("ownerDashboard").style.display = "block";
+  }
+
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1466,7 +1775,13 @@ async function showApp() {
   }
 
   currentRole = admin?.role || "customer";
+
+  if (currentRole === "owner" || currentRole === "staff") {
+    await loadActiveBranches();
+  }
+
   if (currentRole === "customer") {
+    await loadActiveBranches();
     await loadPrescriptionOrderOptions(user.id);
   }
 
@@ -1479,6 +1794,7 @@ async function showApp() {
   document.getElementById("supportChatPage").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("branchSettingsPage").style.display = "none";
 
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("staffBranchGate").style.display =
@@ -2222,6 +2538,7 @@ async function logoutUser() {
   document.getElementById("supportChatPage").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("branchSettingsPage").style.display = "none";
   document.getElementById("staffOrdersPage").style.display = "none";
   document.getElementById("staffCustomersPage").style.display = "none";
   document.getElementById("orderDetailsPage").style.display = "none";
