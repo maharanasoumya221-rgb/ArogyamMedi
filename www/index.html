@@ -127,9 +127,11 @@
     <p>Upload your doctor's prescription. Our pharmacy team will review it.</p>
     <label for="prescriptionOrder" class="prescription-order-label">Choose Order for Prescription</label>
     <p class="prescription-select-hint">Select the order for which you want to upload your prescription.</p>
-    <select id="prescriptionOrder">
-      <option value="">Loading your orders...</option>
-    </select>
+    <div class="prescription-select-wrap">
+      <select id="prescriptionOrder">
+        <option value="">Loading your orders...</option>
+      </select>
+    </div>
     <input type="file" id="prescriptionFile" accept="image/*,.pdf">
     <button type="button" onclick="uploadPrescription()">Upload Prescription</button>
     <p id="uploadMessage"></p>
@@ -384,9 +386,52 @@
         <h3>Branch Settings</h3>
         <p>Create branches, manage delivery PIN codes and secure staff access.</p>
       </div>
+      <div class="dashboard-card" onclick="openPrescriptionReviews()" role="button" tabindex="0">
+        <span>📋</span>
+        <h3>Prescription Reviews</h3>
+        <p>Review customer prescriptions and view final pharmacist decisions.</p>
+      </div>
     </div>
   </section>
 </main>
+
+<main id="adminDashboard" style="display:none">
+  <section class="welcome-section">
+    <p>AROGYAMMEDI • PHARMACY OPERATIONS</p>
+    <h2>Admin Dashboard</h2>
+    <small>Prescription verification and pharmacist workspace</small>
+  </section>
+  <section class="admin-panel">
+    <h2>Pharmacy Management</h2>
+    <div class="dashboard-grid">
+      <div class="dashboard-card" onclick="openPrescriptionReviews()" role="button" tabindex="0">
+        <span>📋</span>
+        <h3>Prescription Reviews</h3>
+        <p>Review uploaded prescriptions, verify details and record your decision.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section id="prescriptionReviewsPage" class="admin-panel" style="display:none">
+  <button type="button" class="profile-back-btn" onclick="closePrescriptionReviews()">← Back to Dashboard</button>
+  <div class="branch-settings-heading">
+    <p>AROGYAMMEDI • PHARMACY OPERATIONS</p>
+    <h2>📋 Prescription Reviews</h2>
+    <p>Review customer prescriptions securely. The first final decision is locked.</p>
+  </div>
+  <div class="dashboard-settings">
+    <label for="prescriptionReviewFilter">Review Status</label>
+    <select id="prescriptionReviewFilter" onchange="loadPrescriptionReviews()">
+      <option value="pending">Pending Review</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+      <option value="">All Prescriptions</option>
+    </select>
+    <button type="button" onclick="loadPrescriptionReviews()">↻ Refresh Prescriptions</button>
+  </div>
+  <div id="prescriptionReviewsList">Prescription reviews will appear here.</div>
+</section>
 
 <section id="branchSettingsPage" class="admin-panel" style="display:none">
   <button type="button" class="profile-back-btn" onclick="closeBranchSettings()">← Back to Dashboard</button>

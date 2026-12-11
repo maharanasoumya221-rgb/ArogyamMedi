@@ -519,18 +519,74 @@ async function uploadPrescription() {
     return;
   }
 
-  const { error: insertError } = await supabaseClient
+  const { data: rejectedPrescription, error: rejectedLookupError } = await supabaseClient
     .from("prescriptions")
-    .insert({
-      order_id: orderId,
-      customer_id: user.id,
-      file_path: filePath,
-      status: "pending"
-    });
+    .select("id, file_path")
+    .eq("order_id", orderId)
+    .eq("customer_id", user.id)
+    .eq("status", "rejected")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-  if (insertError) {
+  if (rejectedLookupError) {
     await supabaseClient.storage.from("prescriptions").remove([filePath]);
-    message.textContent = "Could not save prescription: " + insertError.message;
+    message.textContent = "Could not check previous prescription: " + rejectedLookupError.message;
+    return;
+  }
+
+  let saveError = null;
+
+  if (rejectedPrescription) {
+    const { data: updatedPrescription, error } = await supabaseClient
+      .from("prescriptions")
+      .update({
+        file_path: filePath,
+        status: "pending",
+        rejection_reason: null,
+        verified_by: null,
+        verified_at: null,
+        verified_by_name: null,
+        verified_by_role: null,
+        pharmacist_name: null
+      })
+      .eq("id", rejectedPrescription.id)
+      .eq("customer_id", user.id)
+      .eq("status", "rejected")
+      .select("id")
+      .maybeSingle();
+
+    saveError = error;
+
+    if (!saveError && !updatedPrescription) {
+      saveError = new Error("The previous rejection has changed. Please refresh and try again.");
+    }
+
+    if (!saveError && rejectedPrescription.file_path) {
+      const { error: oldFileError } = await supabaseClient.storage
+        .from("prescriptions")
+        .remove([rejectedPrescription.file_path]);
+
+      if (oldFileError) {
+        console.warn("Previous prescription file cleanup failed:", oldFileError);
+      }
+    }
+  } else {
+    const { error } = await supabaseClient
+      .from("prescriptions")
+      .insert({
+        order_id: orderId,
+        customer_id: user.id,
+        file_path: filePath,
+        status: "pending"
+      });
+
+    saveError = error;
+  }
+
+  if (saveError) {
+    await supabaseClient.storage.from("prescriptions").remove([filePath]);
+    message.textContent = "Could not save prescription: " + saveError.message;
     return;
   }
 
@@ -1311,7 +1367,7 @@ async function openOrderDetails(orderId) {
 
     const prescriptionBox = addSection("Uploaded Prescription");
     const result = await client.from("prescriptions")
-      .select("id, file_path, status, rejection_reason, created_at")
+      .select("id, file_path, status, rejection_reason, created_at, verified_by_name, verified_by_role, verified_at, pharmacist_name")
       .eq("order_id", orderId)
       .order("created_at", { ascending: false });
 
@@ -1324,8 +1380,42 @@ async function openOrderDetails(orderId) {
         const card = document.createElement("div");
         card.className = "order-prescription-card";
         addRow(card, "Review Status", item.status || "Pending");
-        if (item.rejection_reason) addRow(card, "Reason", item.rejection_reason);
+        if (item.pharmacist_name) addRow(card, "Pharmacist Name", item.pharmacist_name);
+        if (item.verified_by_name) addRow(card, "Reviewed By", item.verified_by_name);
+        if (item.verified_by_role) addRow(card, "Reviewer Role", item.verified_by_role);
+        if (item.verified_at) addRow(card, "Decision Date & Time", new Date(item.verified_at).toLocaleString());
+        if (item.rejection_reason) addRow(card, "Rejection Reason", item.rejection_reason);
         if (item.created_at) addRow(card, "Uploaded", new Date(item.created_at).toLocaleString());
+
+        if (item.status === "pending" && !cancelled) {
+          const reviewActions = document.createElement("div");
+          reviewActions.className = "order-prescription-review-actions";
+
+          const acceptButton = document.createElement("button");
+          acceptButton.type = "button";
+          acceptButton.className = "order-prescription-accept";
+          acceptButton.textContent = "Accept Prescription";
+
+          const rejectButton = document.createElement("button");
+          rejectButton.type = "button";
+          rejectButton.className = "order-prescription-reject";
+          rejectButton.textContent = "Reject Prescription";
+
+          acceptButton.addEventListener("click", () => {
+            acceptButton.disabled = true;
+            rejectButton.disabled = true;
+            reviewPrescription(item.id, "approved", orderId);
+          });
+
+          rejectButton.addEventListener("click", () => {
+            acceptButton.disabled = true;
+            rejectButton.disabled = true;
+            reviewPrescription(item.id, "rejected", orderId);
+          });
+
+          reviewActions.append(acceptButton, rejectButton);
+          card.appendChild(reviewActions);
+        }
 
         const signed = await client.storage.from("prescriptions")
           .createSignedUrl(item.file_path, 300);
@@ -1810,6 +1900,8 @@ async function showApp() {
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
   document.getElementById("branchSettingsPage").style.display = "none";
+  document.getElementById("adminDashboard").style.display = "none";
+  document.getElementById("prescriptionReviewsPage").style.display = "none";
 
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("staffBranchGate").style.display =
@@ -1817,6 +1909,8 @@ async function showApp() {
 
   document.getElementById("ownerDashboard").style.display =
     currentRole === "owner" ? "block" : "none";
+  document.getElementById("adminDashboard").style.display =
+    currentRole === "admin" ? "block" : "none";
 
   document.getElementById("appNav").style.display =
     currentRole === "customer" ? "flex" : "none";
@@ -2343,7 +2437,7 @@ async function loadMyPrescriptions(userId, successMessage = "") {
     const { data, error } = await withTimeout(
       supabaseClient
         .from("prescriptions")
-        .select("id, file_path, status, rejection_reason, created_at")
+        .select("id, file_path, status, rejection_reason, created_at, verified_by_name, verified_by_role, verified_at, pharmacist_name")
         .eq("customer_id", userId)
         .order("created_at", { ascending: false })
         .limit(10),
@@ -2384,7 +2478,11 @@ async function loadMyPrescriptions(userId, successMessage = "") {
         <div class="profile-order-item">
           <strong>Prescription #${escapeProfileText(String(item.id).slice(0, 8))}</strong>
           <p>Status: ${escapeProfileText(item.status || "Pending")}</p>
-          ${item.rejection_reason ? `<p>Reason: ${escapeProfileText(item.rejection_reason)}</p>` : ""}
+          ${item.pharmacist_name ? `<p>Pharmacist Name: ${escapeProfileText(item.pharmacist_name)}</p>` : ""}
+            ${item.rejection_reason ? `<p>Rejection Reason: ${escapeProfileText(item.rejection_reason)}</p>` : ""}
+            ${item.verified_by_name ? `<p>Reviewed By: ${escapeProfileText(item.verified_by_name)}</p>` : ""}
+            ${item.verified_by_role ? `<p>Reviewer Role: ${escapeProfileText(item.verified_by_role)}</p>` : ""}
+            ${item.verified_at ? `<p>Decision Date & Time: ${escapeProfileText(new Date(item.verified_at).toLocaleString())}</p>` : ""}
           <small>${escapeProfileText(item.created_at ? new Date(item.created_at).toLocaleDateString() : "")}</small>
           <p>${viewLink}</p>
           ${item.status === "pending" ? `<button type="button" onclick="deleteMyPrescription('${escapeProfileText(item.id)}')">Remove Prescription</button>` : ""}
@@ -2955,6 +3053,364 @@ function markAllNotificationsRead() {
     button.disabled = true;
   }
 }
+
+
+// ArogyamMedi Prescription Review Workspace
+function openPrescriptionReviews() {
+  if (currentRole !== "owner" && currentRole !== "admin") {
+    showAppToast("Owner or Admin access required.", "error");
+    return;
+  }
+
+  ["ownerDashboard", "adminDashboard", "prescriptionReviewsPage",
+   "ownerOrdersPage", "ownerCustomersPage", "branchSettingsPage",
+   "staffDashboard", "staffOrdersPage", "staffCustomersPage",
+   "orderDetailsPage"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+
+  const page = document.getElementById("prescriptionReviewsPage");
+  if (page) page.style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  loadPrescriptionReviews();
+}
+
+function closePrescriptionReviews() {
+  const page = document.getElementById("prescriptionReviewsPage");
+  if (page) page.style.display = "none";
+
+  if (currentRole === "owner") {
+    document.getElementById("ownerDashboard").style.display = "block";
+  } else if (currentRole === "admin") {
+    document.getElementById("adminDashboard").style.display = "block";
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadPrescriptionReviews() {
+  if (currentRole !== "owner" && currentRole !== "admin") {
+    showAppToast("Owner or Admin access required.", "error");
+    return;
+  }
+
+  const list = document.getElementById("prescriptionReviewsList");
+  const filter = document.getElementById("prescriptionReviewFilter");
+  if (!list) return;
+
+  list.replaceChildren();
+  const loading = document.createElement("p");
+  loading.textContent = "Loading prescriptions securely...";
+  list.appendChild(loading);
+
+  try {
+    let query = supabaseClient
+      .from("prescriptions")
+      .select("id, order_id, customer_id, file_path, status, rejection_reason, created_at, verified_by_name, verified_by_role, verified_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (filter && filter.value) query = query.eq("status", filter.value);
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    list.replaceChildren();
+
+    if (!data || !data.length) {
+      const empty = document.createElement("p");
+      empty.className = "prescription-review-empty";
+      empty.textContent = "No prescriptions found for this filter.";
+      list.appendChild(empty);
+      return;
+    }
+
+    for (const item of data) {
+      const card = document.createElement("article");
+      card.className = "order-prescription-card prescription-review-card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = "Prescription #" + String(item.id).slice(0, 8).toUpperCase();
+      card.appendChild(heading);
+
+      const addInfo = (label, value) => {
+        const row = document.createElement("p");
+        row.className = "order-details-row";
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        row.append(strong, document.createTextNode(String(value || "Not available")));
+        card.appendChild(row);
+      };
+
+      addInfo("Order ID", item.order_id);
+      addInfo("Customer ID", item.customer_id);
+      addInfo("Uploaded", item.created_at ? new Date(item.created_at).toLocaleString() : "");
+      addInfo("Review Status", item.status || "pending");
+
+      if (item.rejection_reason) addInfo("Rejection Reason", item.rejection_reason);
+
+      if (item.verified_by_name) {
+        addInfo("Reviewed By", item.verified_by_name);
+        addInfo("Reviewer Role", item.verified_by_role);
+        addInfo("Reviewed At", item.verified_at ? new Date(item.verified_at).toLocaleString() : "");
+      }
+
+      const signed = await supabaseClient.storage
+        .from("prescriptions")
+        .createSignedUrl(item.file_path, 300);
+
+      if (!signed.error && signed.data?.signedUrl) {
+        const url = signed.data.signedUrl;
+        const isPdf = String(item.file_path).toLowerCase().endsWith(".pdf");
+
+        if (isPdf) {
+          const frame = document.createElement("iframe");
+          frame.className = "order-prescription-pdf";
+          frame.src = url;
+          frame.title = "Customer prescription PDF";
+          frame.loading = "lazy";
+          card.appendChild(frame);
+        } else {
+          const image = document.createElement("img");
+          image.className = "order-prescription-image";
+          image.src = url;
+          image.alt = "Customer prescription";
+          image.loading = "lazy";
+          card.appendChild(image);
+        }
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = isPdf ? "Open Full Prescription PDF" : "Open Full-size Prescription";
+        card.appendChild(link);
+      } else {
+        addInfo("Preview", "Secure preview unavailable.");
+      }
+
+      if (item.status === "pending") {
+        const actions = document.createElement("div");
+        actions.className = "prescription-review-actions";
+
+        const approve = document.createElement("button");
+        approve.type = "button";
+        approve.className = "prescription-approve-btn";
+        approve.textContent = "✓ Accept Prescription";
+        approve.addEventListener("click", () => reviewPrescription(item.id, "approved"));
+
+        const reject = document.createElement("button");
+        reject.type = "button";
+        reject.className = "prescription-reject-btn";
+        reject.textContent = "✕ Reject Prescription";
+        reject.addEventListener("click", () => reviewPrescription(item.id, "rejected"));
+
+        actions.append(approve, reject);
+        card.appendChild(actions);
+      } else {
+        const locked = document.createElement("p");
+        locked.className = "prescription-review-locked";
+        locked.textContent = "Final decision recorded. This prescription is locked against further review.";
+        card.appendChild(locked);
+      }
+
+      list.appendChild(card);
+    }
+  } catch (error) {
+    console.error("Prescription review loading error:", error);
+    list.replaceChildren();
+    const message = document.createElement("p");
+    message.textContent = "Could not load prescriptions: " + (error.message || "Please try again.");
+    list.appendChild(message);
+    showAppToast("Could not load prescriptions.", "error");
+  }
+}
+
+function showPrescriptionDecisionDialog(decision) {
+  return new Promise(resolve => {
+    const overlay = document.createElement("div");
+    overlay.className = "prescription-decision-overlay";
+    overlay.setAttribute("role", "presentation");
+
+    const dialog = document.createElement("section");
+    dialog.className = "prescription-decision-dialog";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "prescriptionDecisionTitle");
+
+    const title = document.createElement("h3");
+    title.id = "prescriptionDecisionTitle";
+    title.textContent = decision === "approved"
+      ? "Accept Prescription?"
+      : "Reject Prescription?";
+
+    const description = document.createElement("p");
+    description.textContent = decision === "approved"
+      ? "Enter the pharmacist's name before accepting. This final decision cannot be changed."
+      : "Enter the pharmacist's name and a clear rejection reason. This final decision cannot be changed.";
+
+    const pharmacistLabel = document.createElement("label");
+    pharmacistLabel.textContent = "Pharmacist Name";
+    pharmacistLabel.htmlFor = "prescriptionPharmacistName";
+
+    const pharmacistInput = document.createElement("input");
+    pharmacistInput.type = "text";
+    pharmacistInput.id = "prescriptionPharmacistName";
+    pharmacistInput.maxLength = 120;
+    pharmacistInput.autocomplete = "name";
+    pharmacistInput.placeholder = "Enter pharmacist's full name";
+    pharmacistInput.className = "prescription-decision-pharmacist";
+    pharmacistInput.required = true;
+
+    let reasonInput = null;
+    const errorText = document.createElement("p");
+    errorText.className = "prescription-decision-error";
+    errorText.setAttribute("aria-live", "polite");
+
+    dialog.append(title, description, pharmacistLabel, pharmacistInput);
+
+    if (decision === "rejected") {
+      const reasonLabel = document.createElement("label");
+      reasonLabel.textContent = "Reason for rejection";
+      reasonLabel.htmlFor = "prescriptionRejectionReason";
+
+      reasonInput = document.createElement("textarea");
+      reasonInput.id = "prescriptionRejectionReason";
+      reasonInput.rows = 4;
+      reasonInput.maxLength = 1000;
+      reasonInput.placeholder = "Explain why this prescription is being rejected...";
+      reasonInput.className = "prescription-decision-reason";
+      reasonInput.required = true;
+
+      dialog.append(reasonLabel, reasonInput);
+    }
+
+    dialog.appendChild(errorText);
+
+    const actions = document.createElement("div");
+    actions.className = "prescription-decision-actions";
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "prescription-decision-cancel";
+    cancel.textContent = "Cancel";
+
+    const confirmButton = document.createElement("button");
+    confirmButton.type = "button";
+    confirmButton.className = decision === "approved"
+      ? "prescription-decision-confirm"
+      : "prescription-decision-reject";
+    confirmButton.textContent = decision === "approved"
+      ? "Confirm Acceptance"
+      : "Confirm Rejection";
+
+    actions.append(cancel, confirmButton);
+    dialog.appendChild(actions);
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+
+    const finish = result => {
+      document.removeEventListener("keydown", onKeyDown);
+      overlay.remove();
+      resolve(result);
+    };
+
+    const onKeyDown = event => {
+      if (event.key === "Escape") finish(null);
+    };
+
+    cancel.addEventListener("click", () => finish(null));
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) finish(null);
+    });
+
+    confirmButton.addEventListener("click", () => {
+      const pharmacistName = pharmacistInput.value.trim();
+      const reason = reasonInput ? reasonInput.value.trim() : null;
+
+      if (!pharmacistName) {
+        errorText.textContent = "Pharmacist name is required.";
+        pharmacistInput.focus();
+        return;
+      }
+
+      if (decision === "rejected" && !reason) {
+        errorText.textContent = "A rejection reason is required.";
+        reasonInput.focus();
+        return;
+      }
+
+      finish({ confirmed: true, pharmacistName, reason });
+    });
+
+    document.addEventListener("keydown", onKeyDown);
+    pharmacistInput.focus();
+  });
+}
+
+async function reviewPrescription(prescriptionId, decision, orderId = null) {
+  const isOwnerOrAdmin = currentRole === "owner" || currentRole === "admin";
+  const isStaff = currentRole === "staff" && branchScopedClient && selectedBranchId;
+
+  if (!isOwnerOrAdmin && !isStaff) {
+    showAppToast("Owner, Admin or verified branch Staff access required.", "error");
+    return;
+  }
+
+  if (!["approved", "rejected"].includes(decision)) return;
+
+  const result = await showPrescriptionDecisionDialog(decision);
+  if (!result || !result.confirmed) return;
+
+  try {
+    const client = isStaff ? branchScopedClient : supabaseClient;
+    const updateData = {
+      status: decision,
+      pharmacist_name: result.pharmacistName,
+      rejection_reason: result.reason
+    };
+
+    let query = client
+      .from("prescriptions")
+      .update(updateData)
+      .eq("id", prescriptionId)
+      .eq("status", "pending");
+
+    const { data, error } = await query
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      showAppToast("This prescription was already reviewed. The decision is locked.", "error");
+      if (orderId) await openOrderDetails(orderId);
+      else if (typeof loadPrescriptionReviews === "function") await loadPrescriptionReviews();
+      return;
+    }
+
+    showAppToast(
+      decision === "approved"
+        ? "Prescription accepted successfully."
+        : "Prescription rejected successfully."
+    );
+
+    if (orderId) {
+      await openOrderDetails(orderId);
+    } else if (typeof loadPrescriptionReviews === "function") {
+      await loadPrescriptionReviews();
+    }
+  } catch (error) {
+    console.error("Prescription review update error:", error);
+    showAppToast("Could not save review: " + (error.message || "Please try again."), "error");
+  }
+}
+
+window.openPrescriptionReviews = openPrescriptionReviews;
+window.closePrescriptionReviews = closePrescriptionReviews;
+window.loadPrescriptionReviews = loadPrescriptionReviews;
+window.reviewPrescription = reviewPrescription;
+
 
 // ArogyamMedi Support Chat global handlers
 window.openCustomerSupport = openCustomerSupport;

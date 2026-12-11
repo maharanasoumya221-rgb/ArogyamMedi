@@ -3224,6 +3224,26 @@ body {
   line-height: 1.5;
 }
 
+
+.prescription-select-wrap {
+  position: relative;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.prescription-select-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 17px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid #27805c;
+  border-bottom: 2px solid #27805c;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
 #prescriptionOrder {
   display: block;
   width: 100%;
@@ -3240,6 +3260,8 @@ body {
   font-weight: 600;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 #prescriptionOrder:focus {
@@ -3252,4 +3274,204 @@ body {
   padding: 10px;
   color: #254735;
   background: #fff;
+}
+
+
+/* Premium Prescription Decision Dialog */
+.prescription-decision-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(12, 35, 25, 0.58);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.prescription-decision-dialog {
+  width: min(100%, 440px);
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e1eee7;
+  border-radius: 20px;
+  box-shadow: 0 22px 65px rgba(0, 35, 22, 0.25);
+  animation: prescriptionDialogIn 0.2s ease-out;
+}
+
+.prescription-decision-dialog h3 {
+  margin: 0 0 10px;
+  color: #174b36;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.prescription-decision-dialog > p {
+  margin: 0 0 18px;
+  color: #687b70;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.prescription-decision-dialog label {
+  display: block;
+  margin-bottom: 8px;
+  color: #244b38;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.prescription-decision-reason {
+  display: block;
+  width: 100%;
+  min-height: 104px;
+  box-sizing: border-box;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid #d5e5da;
+  border-radius: 12px;
+  outline: none;
+  color: #254735;
+  background: #fbfdfb;
+  font: inherit;
+  font-size: 14px;
+}
+
+.prescription-decision-reason:focus {
+  border-color: #087f5b;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.10);
+}
+
+.prescription-decision-error {
+  min-height: 18px;
+  margin: 6px 0 0 !important;
+  color: #b42318 !important;
+  font-size: 12px !important;
+}
+
+.prescription-decision-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.prescription-decision-actions button {
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.prescription-decision-cancel {
+  color: #385447;
+  background: #edf3ef;
+}
+
+.prescription-decision-confirm {
+  color: #ffffff;
+  background: linear-gradient(135deg, #087b59, #07543f);
+}
+
+.prescription-decision-reject {
+  color: #ffffff;
+  background: linear-gradient(135deg, #c0392b, #982d24);
+}
+
+@keyframes prescriptionDialogIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+  .prescription-decision-dialog {
+    padding: 20px;
+    border-radius: 17px;
+  }
+
+  .prescription-decision-actions button {
+    flex: 1;
+    padding-inline: 10px;
+  }
+}
+
+.prescription-decision-pharmacist {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid #d5e5da;
+  border-radius: 12px;
+  outline: none;
+  color: #254735;
+  background: #fbfdfb;
+  font: inherit;
+  font-size: 14px;
+}
+
+.prescription-decision-pharmacist:focus {
+  border-color: #087f5b;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.10);
+}
+
+/* AROGYAMMEDI - ORDER PRESCRIPTION REVIEW ACTIONS */
+.order-prescription-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e7eee9;
+}
+
+.order-prescription-review-actions button {
+  flex: 1 1 180px;
+  min-height: 46px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 12px;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.order-prescription-accept {
+  background: linear-gradient(135deg, #07845d, #056b4c);
+  box-shadow: 0 5px 12px rgba(5, 107, 76, 0.16);
+}
+
+.order-prescription-reject {
+  background: linear-gradient(135deg, #dc5151, #bd3434);
+  box-shadow: 0 5px 12px rgba(189, 52, 52, 0.14);
+}
+
+.order-prescription-review-actions button:active {
+  transform: scale(0.98);
+}
+
+.order-prescription-review-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .order-prescription-review-actions {
+    flex-direction: column;
+  }
+
+  .order-prescription-review-actions button {
+    width: 100%;
+    flex-basis: auto;
+  }
 }
