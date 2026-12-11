@@ -3205,3 +3205,51 @@ body {
 .checkout-field-message[hidden] {
   display: none;
 }
+
+
+/* Premium Prescription Order Selector */
+.prescription-order-label {
+  display: block;
+  margin: 18px 0 5px;
+  color: #244b38;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+}
+
+.prescription-select-hint {
+  margin: 0 0 11px !important;
+  color: #77877e !important;
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+
+#prescriptionOrder {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  box-sizing: border-box;
+  padding: 12px 42px 12px 14px;
+  border: 1px solid #d5e5da;
+  border-radius: 12px;
+  outline: none;
+  background-color: #fbfdfb;
+  color: #254735;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+
+#prescriptionOrder:focus {
+  border-color: #087f5b;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.10);
+}
+
+#prescriptionOrder option {
+  padding: 10px;
+  color: #254735;
+  background: #fff;
+}
