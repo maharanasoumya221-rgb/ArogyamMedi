@@ -2665,3 +2665,199 @@ body {
     flex: 1 1 auto;
   }
 }
+
+/* ===== OWNER ORDERS & CUSTOMERS ===== */
+#ownerOrdersPage,
+#ownerCustomersPage {
+  width: min(100% - 32px, 1100px);
+  margin: 24px auto 40px;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e5eee8;
+  border-radius: 22px;
+  box-shadow: 0 12px 35px rgba(24, 66, 46, 0.07);
+  box-sizing: border-box;
+}
+
+#ownerOrdersPage > h2,
+#ownerCustomersPage > h2 {
+  margin: 18px 0 8px;
+  color: #173d2d;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+#ownerOrdersPage > p,
+#ownerCustomersPage > p {
+  color: #718278;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+#ownerOrdersPage .dashboard-settings,
+#ownerCustomersPage .dashboard-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 20px 0 16px;
+  margin: 18px 0;
+  border-top: 1px solid #edf2ef;
+}
+
+#ownerOrdersPage .dashboard-settings label,
+#ownerCustomersPage .dashboard-settings label {
+  flex: 0 0 100%;
+  margin: 0 0 -5px;
+  color: #496257;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#ownerOrdersPage .dashboard-settings input,
+#ownerOrdersPage .dashboard-settings select,
+#ownerCustomersPage .dashboard-settings input,
+#ownerCustomersPage .dashboard-settings select {
+  flex: 1 1 190px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  color: #263d33;
+  background: #f8fbf9;
+  border: 1px solid #dce9e1;
+  border-radius: 12px;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+#ownerOrdersPage .dashboard-settings input:focus,
+#ownerOrdersPage .dashboard-settings select:focus,
+#ownerCustomersPage .dashboard-settings input:focus,
+#ownerCustomersPage .dashboard-settings select:focus {
+  border-color: #0b8962;
+  box-shadow: 0 0 0 3px rgba(11, 137, 98, 0.10);
+}
+
+#ownerOrdersPage .dashboard-settings button,
+#ownerCustomersPage .dashboard-settings button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 48px;
+  padding: 12px 18px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #09835e, #056747);
+  border: 0;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 5px 12px rgba(7, 110, 77, 0.16);
+  cursor: pointer;
+}
+
+#ownerOrdersList,
+#ownerCustomersList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  min-height: 110px;
+  padding: 16px;
+  color: #718278;
+  background: #f8fbf9;
+  border: 1px dashed #d5e6dc;
+  border-radius: 15px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+#ownerOrdersList .dashboard-card,
+#ownerCustomersList .dashboard-card {
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e3eee7;
+  border-radius: 15px;
+  box-shadow: 0 4px 13px rgba(24, 66, 46, 0.045);
+  overflow-wrap: anywhere;
+}
+
+#ownerOrdersList .dashboard-card h3,
+#ownerCustomersList .dashboard-card h3 {
+  color: #174b36;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+#ownerOrdersList .dashboard-card p,
+#ownerCustomersList .dashboard-card p {
+  color: #52675c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#ownerOrdersList .dashboard-card label {
+  display: block;
+  margin: 12px 0 6px;
+  color: #496257;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#ownerOrdersList .dashboard-card select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: #17553d;
+  background: #f4faf6;
+  border: 1px solid #cfe3d6;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+#ownerOrdersList .dashboard-card small,
+#ownerCustomersList .dashboard-card small {
+  display: block;
+  margin-top: 10px;
+  color: #829188;
+  font-size: 11px;
+}
+
+@media (max-width: 480px) {
+  #ownerOrdersPage,
+  #ownerCustomersPage {
+    width: calc(100% - 24px);
+    margin: 16px auto 30px;
+    padding: 18px 15px;
+    border-radius: 18px;
+  }
+
+  #ownerOrdersPage > h2,
+  #ownerCustomersPage > h2 {
+    font-size: 20px;
+  }
+
+  #ownerOrdersPage .dashboard-settings,
+  #ownerCustomersPage .dashboard-settings {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  #ownerOrdersPage .dashboard-settings input,
+  #ownerOrdersPage .dashboard-settings select,
+  #ownerOrdersPage .dashboard-settings button,
+  #ownerCustomersPage .dashboard-settings input,
+  #ownerCustomersPage .dashboard-settings select,
+  #ownerCustomersPage .dashboard-settings button {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  #ownerOrdersList,
+  #ownerCustomersList {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+}

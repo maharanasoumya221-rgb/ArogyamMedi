@@ -684,6 +684,311 @@ function filterStaffCustomers() {
   });
 }
 
+
+const ownerBranchNames = {
+  "64f90ed9-8762-4db3-b7b6-067bc5a1615e": "Nayagarh",
+  "2baa0b6c-5ca3-438d-b232-a10663a1da53": "Odagaon",
+  "8b8de178-2f91-43fe-810b-e868e3f7f7f7": "Daspalla"
+};
+let ownerOrdersCache = [];
+let ownerCustomersCache = [];
+
+function openOwnerOrders() {
+  if (currentRole !== "owner") {
+    alert("Owner access required.");
+    return;
+  }
+  document.getElementById("ownerDashboard").style.display = "none";
+  document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("ownerOrdersPage").style.display = "block";
+  loadOwnerOrders();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openOwnerCustomers() {
+  if (currentRole !== "owner") {
+    alert("Owner access required.");
+    return;
+  }
+  document.getElementById("ownerDashboard").style.display = "none";
+  document.getElementById("ownerOrdersPage").style.display = "none";
+  document.getElementById("ownerCustomersPage").style.display = "block";
+  loadOwnerCustomers();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeOwnerManagement() {
+  document.getElementById("ownerOrdersPage").style.display = "none";
+  document.getElementById("ownerCustomersPage").style.display = "none";
+  if (currentRole === "owner") {
+    document.getElementById("ownerDashboard").style.display = "block";
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadOwnerOrders() {
+  const box = document.getElementById("ownerOrdersList");
+  if (currentRole !== "owner") {
+    box.textContent = "Owner access required.";
+    return;
+  }
+
+  box.textContent = "Loading all branch orders...";
+  let query = supabaseClient
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+
+  const branch = document.getElementById("ownerOrderBranchFilter").value;
+  const status = document.getElementById("ownerOrderStatusFilter").value;
+  if (branch) query = query.eq("branch_id", branch);
+  if (status) query = query.eq("order_status", status);
+
+  const { data, error } = await query;
+  if (currentRole !== "owner") return;
+
+  if (error) {
+    box.textContent = "Could not load orders: " + error.message;
+    return;
+  }
+
+  ownerOrdersCache = data || [];
+  filterOwnerOrders();
+}
+
+function filterOwnerOrders() {
+  const box = document.getElementById("ownerOrdersList");
+  if (currentRole !== "owner") return;
+
+  const search = (document.getElementById("ownerOrderSearch")?.value || "")
+    .trim().toLowerCase();
+
+  const filtered = ownerOrdersCache.filter(order =>
+    String(order.id || "").toLowerCase().includes(search) ||
+    String(order.customer_name || "").toLowerCase().includes(search) ||
+    String(order.mobile || "").toLowerCase().includes(search)
+  );
+
+  box.replaceChildren();
+
+  if (!filtered.length) {
+    box.textContent = ownerOrdersCache.length
+      ? "No orders match your search."
+      : "No orders found for the selected filters.";
+    return;
+  }
+
+  filtered.forEach(order => {
+    const card = document.createElement("article");
+    card.className = "dashboard-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Order #" + String(order.id).slice(0, 8);
+
+    const branch = document.createElement("p");
+    branch.textContent = "Branch: " + (ownerBranchNames[order.branch_id] || "Unassigned");
+
+    const customer = document.createElement("p");
+    customer.textContent = "Customer: " + (order.customer_name || "Customer") +
+      " | Mobile: " + (order.mobile || "Not available");
+
+    const address = document.createElement("p");
+    address.textContent = "Delivery: " + (order.delivery_address || "Address unavailable");
+
+    const total = document.createElement("p");
+    total.textContent = "Total: ₹" + (order.total_amount ?? "N/A") +
+      " | Payment: " + (order.payment_method || "N/A") +
+      " (" + (order.payment_status || "N/A") + ")";
+
+    const statusLabel = document.createElement("label");
+    statusLabel.textContent = "Update Order Status";
+
+    const statusSelect = document.createElement("select");
+    [
+      ["placed", "Placed"],
+      ["confirmed", "Confirmed"],
+      ["processing", "Processing"],
+      ["dispatched", "Dispatched"],
+      ["delivered", "Delivered"],
+      ["cancelled", "Cancelled"],
+      ["prescription_pending", "Prescription Pending"]
+    ].forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      statusSelect.appendChild(option);
+    });
+
+    const currentStatus = order.order_status || "placed";
+    if (!Array.from(statusSelect.options).some(option => option.value === currentStatus)) {
+      const option = document.createElement("option");
+      option.value = currentStatus;
+      option.textContent = currentStatus;
+      statusSelect.appendChild(option);
+    }
+    statusSelect.value = currentStatus;
+    statusSelect.dataset.previousStatus = currentStatus;
+    statusSelect.addEventListener("change", () =>
+      updateOwnerOrderStatus(order.id, statusSelect.value, statusSelect)
+    );
+
+    const date = document.createElement("small");
+    date.textContent = order.created_at
+      ? "Placed: " + new Date(order.created_at).toLocaleString()
+      : "";
+
+    card.append(heading, branch, customer, address, total, statusLabel, statusSelect, date);
+    box.appendChild(card);
+  });
+}
+
+async function updateOwnerOrderStatus(orderId, newStatus, select) {
+  const allowedStatuses = [
+    "placed", "confirmed", "processing", "dispatched",
+    "delivered", "cancelled", "prescription_pending"
+  ];
+
+  if (currentRole !== "owner" || !allowedStatuses.includes(newStatus)) {
+    alert("Invalid status or owner access required.");
+    select.value = select.dataset.previousStatus;
+    return;
+  }
+
+  const previousStatus = select.dataset.previousStatus;
+  select.disabled = true;
+
+  const { error } = await supabaseClient
+    .from("orders")
+    .update({ order_status: newStatus })
+    .eq("id", orderId)
+    .select("id, order_status")
+    .maybeSingle();
+
+  select.disabled = false;
+
+  if (error) {
+    select.value = previousStatus;
+    alert("Could not update order status: " + error.message);
+    return;
+  }
+
+  select.dataset.previousStatus = newStatus;
+  const cachedOrder = ownerOrdersCache.find(order => order.id === orderId);
+  if (cachedOrder) cachedOrder.order_status = newStatus;
+  alert("Order status updated successfully.");
+}
+
+async function loadOwnerCustomers() {
+  const box = document.getElementById("ownerCustomersList");
+  if (currentRole !== "owner") {
+    box.textContent = "Owner access required.";
+    return;
+  }
+
+  box.textContent = "Loading customers from all branches...";
+  let query = supabaseClient
+    .from("orders")
+    .select("customer_id, customer_name, mobile, delivery_address, created_at, branch_id")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+
+  const branch = document.getElementById("ownerCustomerBranchFilter").value;
+  if (branch) query = query.eq("branch_id", branch);
+
+  const { data, error } = await query;
+  if (currentRole !== "owner") return;
+
+  if (error) {
+    box.textContent = "Could not load customers: " + error.message;
+    return;
+  }
+
+  const customers = new Map();
+  (data || []).forEach(order => {
+    const key = order.customer_id || order.mobile;
+    if (!key) return;
+
+    if (!customers.has(key)) {
+      customers.set(key, {
+        name: order.customer_name || "Customer",
+        mobile: order.mobile || "Not available",
+        address: order.delivery_address || "Address unavailable",
+        orderCount: 0,
+        latestOrder: order.created_at,
+        branches: new Set()
+      });
+    }
+
+    const customer = customers.get(key);
+    customer.orderCount += 1;
+    if (order.branch_id) customer.branches.add(ownerBranchNames[order.branch_id] || "Other");
+    if (order.created_at && (!customer.latestOrder ||
+        new Date(order.created_at) > new Date(customer.latestOrder))) {
+      customer.latestOrder = order.created_at;
+      customer.name = order.customer_name || customer.name;
+      customer.mobile = order.mobile || customer.mobile;
+      customer.address = order.delivery_address || customer.address;
+    }
+  });
+
+  ownerCustomersCache = Array.from(customers.values()).map(customer => ({
+    ...customer,
+    branches: Array.from(customer.branches).join(", ")
+  }));
+  filterOwnerCustomers();
+}
+
+function filterOwnerCustomers() {
+  const box = document.getElementById("ownerCustomersList");
+  if (currentRole !== "owner") return;
+
+  const search = (document.getElementById("ownerCustomerSearch")?.value || "")
+    .trim().toLowerCase();
+
+  const filtered = ownerCustomersCache.filter(customer =>
+    customer.name.toLowerCase().includes(search) ||
+    customer.mobile.toLowerCase().includes(search)
+  );
+
+  box.replaceChildren();
+
+  if (!filtered.length) {
+    box.textContent = ownerCustomersCache.length
+      ? "No customers match your search."
+      : "No customers found for the selected branch.";
+    return;
+  }
+
+  filtered.forEach(customer => {
+    const card = document.createElement("article");
+    card.className = "dashboard-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = customer.name;
+
+    const mobile = document.createElement("p");
+    mobile.textContent = "Mobile: " + customer.mobile;
+
+    const address = document.createElement("p");
+    address.textContent = "Latest delivery address: " + customer.address;
+
+    const count = document.createElement("p");
+    count.textContent = "Total Orders: " + customer.orderCount;
+
+    const branches = document.createElement("p");
+    branches.textContent = "Branches: " + (customer.branches || "Not available");
+
+    const date = document.createElement("small");
+    date.textContent = customer.latestOrder
+      ? "Latest Order: " + new Date(customer.latestOrder).toLocaleString()
+      : "";
+
+    card.append(heading, mobile, address, count, branches, date);
+    box.appendChild(card);
+  });
+}
+
 function showOrders() {
   alert("Please log in. Order history will be available soon.");
 }
@@ -938,6 +1243,8 @@ async function showApp() {
     currentRole === "customer" ? "block" : "none";
     document.getElementById("profileDashboard").style.display = "none";
   document.getElementById("supportChatPage").style.display = "none";
+  document.getElementById("ownerOrdersPage").style.display = "none";
+  document.getElementById("ownerCustomersPage").style.display = "none";
 
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("staffBranchGate").style.display =
@@ -1679,6 +1986,8 @@ async function logoutUser() {
   document.getElementById("profileDashboard").style.display = "none";
   document.getElementById("notificationPage").style.display = "none";
   document.getElementById("supportChatPage").style.display = "none";
+  document.getElementById("ownerOrdersPage").style.display = "none";
+  document.getElementById("ownerCustomersPage").style.display = "none";
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appHeader").style.display = "none";

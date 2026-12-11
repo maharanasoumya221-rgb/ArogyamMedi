@@ -415,6 +415,54 @@
   </section>
 </main>
 
+
+<section id="ownerOrdersPage" class="admin-panel" style="display:none">
+  <button type="button" class="profile-back-btn" onclick="closeOwnerManagement()">← Back to Dashboard</button>
+  <h2>All Branch Orders</h2>
+  <p>Manage customer orders across Nayagarh, Odagaon and Daspalla.</p>
+  <div class="dashboard-settings">
+    <label for="ownerOrderBranchFilter">Select Branch</label>
+    <select id="ownerOrderBranchFilter" onchange="loadOwnerOrders()">
+      <option value="">All Branches</option>
+      <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
+      <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
+      <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
+    </select>
+    <label for="ownerOrderStatusFilter">Order Status</label>
+    <select id="ownerOrderStatusFilter" onchange="loadOwnerOrders()">
+      <option value="">All Statuses</option>
+      <option value="placed">Placed</option>
+      <option value="confirmed">Confirmed</option>
+      <option value="processing">Processing</option>
+      <option value="dispatched">Dispatched</option>
+      <option value="delivered">Delivered</option>
+      <option value="cancelled">Cancelled</option>
+      <option value="prescription_pending">Prescription Pending</option>
+    </select>
+    <input type="search" id="ownerOrderSearch" placeholder="Search order, customer or mobile..." oninput="filterOwnerOrders()">
+    <button type="button" onclick="loadOwnerOrders()">↻ Refresh Orders</button>
+  </div>
+  <div id="ownerOrdersList">All branch orders will appear here.</div>
+</section>
+
+<section id="ownerCustomersPage" class="admin-panel" style="display:none">
+  <button type="button" class="profile-back-btn" onclick="closeOwnerManagement()">← Back to Dashboard</button>
+  <h2>All Branch Customers</h2>
+  <p>Customer overview across all ArogyamMedi branches.</p>
+  <div class="dashboard-settings">
+    <label for="ownerCustomerBranchFilter">Select Branch</label>
+    <select id="ownerCustomerBranchFilter" onchange="loadOwnerCustomers()">
+      <option value="">All Branches</option>
+      <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
+      <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
+      <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
+    </select>
+    <input type="search" id="ownerCustomerSearch" placeholder="Search customer name or mobile..." oninput="filterOwnerCustomers()">
+    <button type="button" onclick="loadOwnerCustomers()">↻ Refresh Customers</button>
+  </div>
+  <div id="ownerCustomersList">All branch customers will appear here.</div>
+</section>
+
 <main id="supportChatPage" style="display:none">
   <section class="support-chat-page">
     <button class="profile-back-btn" onclick="closeSupportChat()">← Back</button>
