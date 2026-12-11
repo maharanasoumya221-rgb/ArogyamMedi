@@ -2513,3 +2513,155 @@ body {
   font-weight: 600;
 }
 
+
+/* ArogyamMedi - Premium Staff Management Pages */
+#staffCustomersPage,
+#staffOrdersPage {
+  display: block;
+  width: min(100% - 28px, 920px);
+  margin: 24px auto 40px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e1eee7;
+  border-radius: 22px;
+  box-shadow: 0 10px 35px rgba(7, 84, 63, 0.07);
+  box-sizing: border-box;
+}
+
+#staffCustomersPage > h2,
+#staffOrdersPage > h2 {
+  color: #07543f;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin: 22px 0 10px;
+  letter-spacing: -0.4px;
+}
+
+#staffCustomersBranch,
+#staffOrdersBranch {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 9px 13px;
+  margin: 4px 0 20px;
+  color: #087653 !important;
+  background: #eaf7f0;
+  border: 1px solid #d7eee1;
+  border-radius: 30px;
+  font-size: 13px !important;
+  font-weight: 700;
+}
+
+#staffCustomersPage .profile-back-btn,
+#staffOrdersPage .profile-back-btn {
+  width: auto;
+  min-height: 42px;
+  padding: 10px 15px;
+  color: #087653;
+  background: #eaf7f0;
+  border: 1px solid #d7eee1;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#staffCustomersPage .dashboard-settings,
+#staffOrdersPage .dashboard-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 20px 0 16px;
+  margin: 8px 0 16px;
+  border-top: 1px solid #edf2ef;
+}
+
+#staffCustomersPage .dashboard-settings input,
+#staffOrdersPage .dashboard-settings select {
+  flex: 1 1 190px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  color: #263d33;
+  background: #f8fbf9;
+  border: 1px solid #dce9e1;
+  border-radius: 12px;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+#staffCustomersPage .dashboard-settings input:focus,
+#staffOrdersPage .dashboard-settings select:focus {
+  border-color: #0b8962;
+  box-shadow: 0 0 0 3px rgba(11, 137, 98, 0.10);
+}
+
+#staffOrdersPage .dashboard-settings label {
+  flex: 0 0 100%;
+  margin: 0 0 -5px;
+  color: #496257;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#staffCustomersPage .dashboard-settings button,
+#staffOrdersPage .dashboard-settings button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 48px;
+  padding: 12px 18px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #09835e, #056747);
+  border: 0;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 5px 12px rgba(7, 110, 77, 0.16);
+  cursor: pointer;
+}
+
+#staffCustomersList,
+#staffOrdersList {
+  min-height: 110px;
+  padding: 24px 16px;
+  color: #718278;
+  background: #f8fbf9;
+  border: 1px dashed #d5e6dc;
+  border-radius: 15px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  #staffCustomersPage,
+  #staffOrdersPage {
+    width: calc(100% - 24px);
+    margin: 16px auto 30px;
+    padding: 18px 15px;
+    border-radius: 18px;
+  }
+
+  #staffCustomersPage > h2,
+  #staffOrdersPage > h2 {
+    font-size: 20px;
+  }
+
+  #staffCustomersPage .dashboard-settings,
+  #staffOrdersPage .dashboard-settings {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  #staffCustomersPage .dashboard-settings input,
+  #staffOrdersPage .dashboard-settings select,
+  #staffCustomersPage .dashboard-settings button,
+  #staffOrdersPage .dashboard-settings button {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+}
