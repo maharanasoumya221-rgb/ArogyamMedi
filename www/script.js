@@ -862,6 +862,49 @@ async function verifyStaffBranch() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+async function setOwnerBranchCode() {
+  const branchSelect = document.getElementById("ownerBranchSelect");
+  const codeInput = document.getElementById("ownerBranchCode");
+  const message = document.getElementById("ownerBranchCodeMessage");
+
+  const branchId = branchSelect.value;
+  const code = codeInput.value;
+
+  if (currentRole !== "owner") {
+    message.textContent = "Only the owner can manage branch access codes.";
+    return;
+  }
+
+  if (!branchId) {
+    message.textContent = "Please select a branch.";
+    return;
+  }
+
+  if (code.length < 8 || code.length > 64) {
+    message.textContent = "Access code must be 8 to 64 characters.";
+    return;
+  }
+
+  message.textContent = "Saving secure branch code...";
+
+  const { data, error } = await supabaseClient.rpc(
+    "owner_set_branch_code",
+    {
+      p_branch_id: branchId,
+      p_code: code
+    }
+  );
+
+  if (error || data !== true) {
+    console.error("Branch code update failed:", error);
+    message.textContent = error?.message || "Could not save branch code.";
+    return;
+  }
+
+  codeInput.value = "";
+  message.textContent = "Branch access code saved successfully.";
+}
+
 async function showApp() {
   const { data: { user }, error: userError } =
     await supabaseClient.auth.getUser();

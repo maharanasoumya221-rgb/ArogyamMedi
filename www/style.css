@@ -2435,3 +2435,81 @@ body {
   font-weight: 500;
 }
 
+
+/* OWNER BRANCH ACCESS CODE MANAGEMENT */
+.branch-code-management {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid #dcebe3;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff, #f5fbf7);
+  box-shadow: 0 8px 26px rgba(0, 80, 50, 0.08);
+}
+
+.branch-code-management h2 {
+  color: #087f5b;
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.branch-code-management > p {
+  color: #718078;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.branch-code-management .dashboard-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.branch-code-management label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #294d3d;
+  margin-top: 8px;
+}
+
+.branch-code-management select,
+.branch-code-management input {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid #d6e7de;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #174d39;
+  font-size: 15px;
+  outline: none;
+}
+
+.branch-code-management select:focus,
+.branch-code-management input:focus {
+  border-color: #087f5b;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.10);
+}
+
+.branch-code-management button {
+  min-height: 50px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #087f5b;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.branch-code-management button:active {
+  transform: scale(0.98);
+}
+
+.branch-code-management #ownerBranchCodeMessage {
+  min-height: 20px;
+  font-size: 13px;
+  color: #087f5b;
+  font-weight: 600;
+}
+

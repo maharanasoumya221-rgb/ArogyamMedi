@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#087f5b">
   <meta name="description" content="Order medicines online with ArogyamMedi. Your Health, Our Priority.">
   <title>ArogyamMedi - Online Pharmacy</title>
-  <link rel="stylesheet" href="style.css?v=20261211-01">
+  <link rel="stylesheet" href="style.css?v=20261211-02">
 </head>
 <body>
 
@@ -388,9 +388,32 @@
       </div>
     </div>
   </section>
+  <section class="admin-panel branch-code-management">
+    <h2>🔐 Branch Access Code Management</h2>
+    <p>Set or reset secure access codes for your branches.</p>
+
+    <div class="dashboard-settings">
+      <label for="ownerBranchSelect">Select Branch</label>
+      <select id="ownerBranchSelect">
+        <option value="">Choose a branch</option>
+        <option value="64f90ed9-8762-4db3-b7b6-067bc5a1615e">Nayagarh</option>
+        <option value="2baa0b6c-5ca3-438d-b232-a10663a1da53">Odagaon</option>
+        <option value="8b8de178-2f91-43fe-810b-e868e3f7f7f7">Daspalla</option>
+      </select>
+
+      <label for="ownerBranchCode">New Branch Access Code</label>
+      <input id="ownerBranchCode" type="password"
+        minlength="8" maxlength="64"
+        placeholder="Enter a new secure code"
+        autocomplete="new-password">
+
+      <button type="button" onclick="setOwnerBranchCode()">
+        Save / Reset Branch Code
+      </button>
+      <p id="ownerBranchCodeMessage" role="status"></p>
+    </div>
+  </section>
 </main>
-
-
 
 <main id="supportChatPage" style="display:none">
   <section class="support-chat-page">
@@ -513,6 +536,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="script.js?v=20261210-13"></script>
+<script src="script.js?v=20261211-01"></script>
 </body>
 </html>
