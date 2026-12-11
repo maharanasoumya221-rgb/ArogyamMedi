@@ -2222,6 +2222,10 @@ async function logoutUser() {
   document.getElementById("supportChatPage").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("staffOrdersPage").style.display = "none";
+  document.getElementById("staffCustomersPage").style.display = "none";
+  document.getElementById("orderDetailsPage").style.display = "none";
+  document.getElementById("orderDetailsContent").replaceChildren();
   document.getElementById("staffDashboard").style.display = "none";
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("appHeader").style.display = "none";
