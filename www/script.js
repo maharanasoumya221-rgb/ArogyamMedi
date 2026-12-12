@@ -2777,7 +2777,7 @@ async function loadMyPrescriptions(userId, successMessage = "") {
       }
 
       return `
-        <div class="profile-order-item">
+        <div class="profile-order-item" data-prescription-id="${escapeProfileText(item.id)}">
           <strong>Prescription #${escapeProfileText(String(item.id).slice(0, 8))}</strong>
           <p>Status: ${escapeProfileText(item.status || "Pending")}</p>
           ${item.pharmacist_name ? `<p>Pharmacist Name: ${escapeProfileText(item.pharmacist_name)}</p>` : ""}
@@ -2787,7 +2787,7 @@ async function loadMyPrescriptions(userId, successMessage = "") {
             ${item.verified_at ? `<p>Decision Date & Time: ${escapeProfileText(new Date(item.verified_at).toLocaleString())}</p>` : ""}
           <small>${escapeProfileText(item.created_at ? new Date(item.created_at).toLocaleDateString() : "")}</small>
           <p>${viewLink}</p>
-          ${item.status === "pending" ? `<button type="button" onclick="deleteMyPrescription('${escapeProfileText(item.id)}')">Remove Prescription</button>` : ""}
+          ${["pending", "rejected"].includes(String(item.status || "").toLowerCase()) ? `<button type="button" onclick="deleteMyPrescription('${escapeProfileText(item.id)}')">Remove Prescription</button>` : ""}
         </div>
       `;
     }));
@@ -2875,11 +2875,11 @@ async function performPrescriptionRemoval(prescriptionId) {
     .select("id, file_path, status")
     .eq("id", prescriptionId)
     .eq("customer_id", user.id)
-    .eq("status", "pending")
+    .in("status", ["pending", "rejected"])
     .maybeSingle();
 
   if (fetchError || !prescription) {
-    showAppToast("Prescription not found or it is no longer pending.", "error");
+    showAppToast("Prescription not found or it can no longer be removed.", "error");
     await loadMyPrescriptions(user.id);
     return;
   }
@@ -2899,7 +2899,7 @@ async function performPrescriptionRemoval(prescriptionId) {
     .delete()
     .eq("id", prescriptionId)
     .eq("customer_id", user.id)
-    .eq("status", "pending");
+    .in("status", ["pending", "rejected"]);
 
   if (deleteError) {
     showAppToast("File removed, but prescription record could not be deleted: " + deleteError.message, "error");
