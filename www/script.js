@@ -1690,6 +1690,9 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+let pendingSignupEmail = "";
+let pendingResetEmail = "";
+
 async function loginUser() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
@@ -1702,7 +1705,7 @@ async function loginUser() {
 
   message.textContent = "Logging in...";
 
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
+  const { error } = await supabaseClient.auth.signInWithPassword({
     email,
     password
   });
@@ -1718,6 +1721,11 @@ async function loginUser() {
 
 function showAuthForm(form) {
   const login = form === "login";
+
+  ["signupOtpForm", "resetOtpForm", "newPasswordForm"].forEach(id => {
+    document.getElementById(id).style.display = "none";
+  });
+
   document.getElementById("loginForm").style.display = login ? "block" : "none";
   document.getElementById("signupForm").style.display = login ? "none" : "block";
   document.getElementById("loginTab").classList.toggle("active", login);
@@ -1745,16 +1753,72 @@ async function signupUser() {
     return;
   }
 
-  message.textContent = "Creating account...";
-  const { error } = await supabaseClient.auth.signUp({
+  message.textContent = "Creating your account...";
+  const { data, error } = await supabaseClient.auth.signUp({
     email,
     password,
     options: { data: { full_name: name } }
   });
 
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  if (data.session) {
+    message.textContent = "Account created successfully!";
+    showApp();
+    return;
+  }
+
+  pendingSignupEmail = email;
+  document.getElementById("signupForm").style.display = "none";
+  document.getElementById("signupOtpForm").style.display = "block";
+  message.textContent = "A 6-digit verification code has been sent to your email.";
+}
+
+async function verifySignupOtp() {
+  const token = document.getElementById("signupOtp").value.trim();
+  const message = document.getElementById("authMessage");
+
+  if (!pendingSignupEmail || !/^\d{6}$/.test(token)) {
+    message.textContent = "Please enter the valid 6-digit code.";
+    return;
+  }
+
+  message.textContent = "Verifying code...";
+  const { error } = await supabaseClient.auth.verifyOtp({
+    email: pendingSignupEmail,
+    token,
+    type: "signup"
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = "Email verified successfully!";
+  showApp();
+}
+
+async function resendSignupOtp() {
+  const message = document.getElementById("authMessage");
+
+  if (!pendingSignupEmail) {
+    message.textContent = "Please start signup again.";
+    return;
+  }
+
+  message.textContent = "Sending a new code...";
+  const { error } = await supabaseClient.auth.resend({
+    type: "signup",
+    email: pendingSignupEmail
+  });
+
   message.textContent = error
     ? error.message
-    : "Account created. Please check your email to confirm.";
+    : "A new verification code has been sent.";
 }
 
 async function forgotPassword() {
@@ -1766,15 +1830,82 @@ async function forgotPassword() {
     return;
   }
 
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: "https://maharanasoumya221-rgb.github.io/ArogyamMedi/www/reset-password.html"
-  });
+  message.textContent = "Sending password reset code...";
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
 
-  message.textContent = error
-    ? error.message
-    : "Password reset link sent. Please check your email.";
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  pendingResetEmail = email;
+  document.getElementById("loginForm").style.display = "none";
+  document.getElementById("signupForm").style.display = "none";
+  document.getElementById("resetOtpForm").style.display = "block";
+  document.getElementById("resetEmail").value = email;
+  message.textContent = "A 6-digit password reset code has been sent to your email.";
 }
 
+async function verifyResetOtp() {
+  const email = document.getElementById("resetEmail").value.trim();
+  const token = document.getElementById("resetOtp").value.trim();
+  const message = document.getElementById("authMessage");
+
+  if (!email || !/^\d{6}$/.test(token)) {
+    message.textContent = "Please enter your email and valid 6-digit code.";
+    return;
+  }
+
+  message.textContent = "Verifying reset code...";
+  const { error } = await supabaseClient.auth.verifyOtp({
+    email,
+    token,
+    type: "recovery"
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  pendingResetEmail = email;
+  document.getElementById("resetOtpForm").style.display = "none";
+  document.getElementById("newPasswordForm").style.display = "block";
+  message.textContent = "Code verified. Please create your new password.";
+}
+
+async function saveNewPassword() {
+  const password = document.getElementById("newPassword").value;
+  const confirmPassword = document.getElementById("confirmNewPassword").value;
+  const message = document.getElementById("authMessage");
+
+  if (!password || !confirmPassword) {
+    message.textContent = "Please enter and confirm your new password.";
+    return;
+  }
+  if (password.length < 6) {
+    message.textContent = "Password must be at least 6 characters.";
+    return;
+  }
+  if (password !== confirmPassword) {
+    message.textContent = "Passwords do not match.";
+    return;
+  }
+
+  message.textContent = "Updating your password...";
+  const { error } = await supabaseClient.auth.updateUser({ password });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  document.getElementById("newPasswordForm").style.display = "none";
+  document.getElementById("loginForm").style.display = "block";
+  document.getElementById("authEmail").value = pendingResetEmail;
+  document.getElementById("authPassword").value = "";
+  message.textContent = "Password updated successfully. You can now login.";
+}
 
 let currentRole = "customer";
 let branchSessionToken = null;
