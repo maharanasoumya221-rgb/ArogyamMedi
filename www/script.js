@@ -638,9 +638,26 @@ function openStaffOrders() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function openStaffInventory() {
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    alert("Please verify your branch access first.");
+    return;
+  }
+
+  document.getElementById("staffDashboard").style.display = "none";
+  document.getElementById("staffInventoryPage").style.display = "block";
+  document.getElementById("staffInventoryBranch").textContent =
+    "Managing inventory for " + (ownerBranchNames[selectedBranchId] || "Selected Branch");
+
+  loadStaffInventory();
+  loadStaffInventoryMovements();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function closeStaffManagement() {
   document.getElementById("staffOrdersPage").style.display = "none";
   document.getElementById("staffCustomersPage").style.display = "none";
+  document.getElementById("staffInventoryPage").style.display = "none";
   document.getElementById("staffDashboard").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -712,6 +729,347 @@ async function loadStaffOrders() {
   });
 }
 
+
+async function addStaffMedicine(event) {
+  event.preventDefault();
+
+  const form = document.getElementById("staffAddMedicineForm");
+  const message = document.getElementById("staffAddMedicineMessage");
+  const button = document.getElementById("staffAddMedicineButton");
+
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    message.textContent = "Please verify your branch access first.";
+    return;
+  }
+
+  const name = document.getElementById("staffMedicineName").value.trim();
+  const category = document.getElementById("staffMedicineCategory").value.trim();
+  const description = document.getElementById("staffMedicineDescription").value.trim();
+  const price = Number(document.getElementById("staffMedicinePrice").value);
+  const discount = Number(document.getElementById("staffMedicineDiscount").value || 0);
+  const initialStock = Number(document.getElementById("staffMedicineStock").value);
+  const prescriptionRequired = document.getElementById("staffMedicinePrescription").checked;
+  const imageFile = document.getElementById("staffMedicineImage").files[0];
+
+  if (!name || !Number.isFinite(price) || price < 0 ||
+      !Number.isFinite(discount) || discount < 0 || discount > 100 ||
+      !Number.isInteger(initialStock) || initialStock < 0) {
+    message.textContent = "Please enter valid medicine details.";
+    return;
+  }
+
+  if (imageFile && (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type) ||
+      imageFile.size > 5 * 1024 * 1024)) {
+    message.textContent = "Photo must be JPEG, PNG or WebP and under 5 MB.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Adding medicine...";
+
+  try {
+    let imageUrl = null;
+
+    if (imageFile) {
+      const safeName = imageFile.name.toLowerCase().replace(/[^a-z0-9._-]/g, "-");
+      const filePath = selectedBranchId + "/" + Date.now() + "_" + safeName;
+
+      const { error: uploadError } = await branchScopedClient.storage
+        .from("medicine-images")
+        .upload(filePath, imageFile, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: imageFile.type
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = branchScopedClient.storage
+        .from("medicine-images")
+        .getPublicUrl(filePath);
+
+      imageUrl = publicData?.publicUrl || null;
+    }
+
+    const { error } = await branchScopedClient.rpc("add_branch_medicine", {
+      p_branch_id: selectedBranchId,
+      p_medicine_id: null,
+      p_name: name,
+      p_description: description || null,
+      p_category: category || null,
+      p_price: price,
+      p_discount: discount,
+      p_initial_stock: initialStock,
+      p_prescription_required: prescriptionRequired,
+      p_image_url: imageUrl
+    });
+
+    if (error) throw error;
+
+    form.reset();
+    document.getElementById("staffMedicineDiscount").value = "0";
+    document.getElementById("staffMedicineStock").value = "0";
+    message.textContent = "Medicine added successfully to this branch.";
+    await loadStaffInventory();
+  } catch (error) {
+    message.textContent = "Could not add medicine: " + (error.message || "Unknown error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function updateStaffMedicine(medicineId, stockValue, priceValue, discountValue, notes, button) {
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    alert("Please verify your branch access first.");
+    return;
+  }
+
+  const stockChange = Number(stockValue);
+  const price = Number(priceValue);
+  const discount = Number(discountValue);
+
+  if (!Number.isInteger(stockChange) ||
+      !Number.isFinite(price) || price < 0 ||
+      !Number.isFinite(discount) || discount < 0 || discount > 100) {
+    alert("Please enter valid stock, price and discount values.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try {
+    const { error } = await branchScopedClient.rpc("update_branch_medicine", {
+      p_branch_id: selectedBranchId,
+      p_medicine_id: medicineId,
+      p_stock_change: stockChange,
+      p_price: price,
+      p_discount: discount,
+      p_notes: notes.trim() || null
+    });
+
+    if (error) throw error;
+
+    alert("Inventory updated successfully.");
+    await loadStaffInventory();
+  } catch (error) {
+    alert("Inventory update failed: " + (error.message || "Unknown error"));
+    button.disabled = false;
+    button.textContent = "Save Stock & Price Update";
+  }
+}
+
+async function toggleStaffMedicine(medicineId, isActive, button) {
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    alert("Please verify your branch access first.");
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+    const { error } = await branchScopedClient.rpc("set_branch_medicine_active", {
+      p_branch_id: selectedBranchId,
+      p_medicine_id: medicineId,
+      p_is_active: isActive
+    });
+
+    if (error) throw error;
+
+    await loadStaffInventory();
+  } catch (error) {
+    alert("Medicine status update failed: " + (error.message || "Unknown error"));
+    button.disabled = false;
+  }
+}
+
+
+async function loadStaffInventoryMovements() {
+  const container = document.getElementById("staffInventoryMovements");
+  if (!container) return;
+
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    container.textContent = "Please verify your branch access first.";
+    return;
+  }
+
+  container.textContent = "Loading inventory activity...";
+
+  try {
+    const { data, error } = await branchScopedClient
+      .from("inventory_movements")
+      .select("id,medicine_id,staff_user_id,movement_type,quantity,previous_value,new_value,notes,created_at,medicines(name)")
+      .eq("branch_id", selectedBranchId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (error) throw error;
+
+    container.replaceChildren();
+
+    if (!data || data.length === 0) {
+      container.textContent = "No inventory activity recorded yet.";
+      return;
+    }
+
+    data.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "inventory-activity-card";
+
+      const heading = document.createElement("h4");
+      heading.textContent = item.medicines?.name || "Medicine";
+
+      const type = document.createElement("p");
+      type.textContent = "Activity: " + String(item.movement_type || "").replaceAll("_", " ");
+
+      const quantity = document.createElement("p");
+      quantity.textContent = "Quantity: " + (item.quantity ?? 0);
+
+      const staff = document.createElement("p");
+      staff.textContent = "Staff User ID: " + (item.staff_user_id || "Not recorded");
+
+      const notes = document.createElement("p");
+      notes.textContent = "Notes: " + (item.notes || "—");
+
+      const date = document.createElement("p");
+      date.textContent = "Date: " + new Date(item.created_at).toLocaleString();
+
+      card.append(heading, type, quantity, staff, notes, date);
+      container.appendChild(card);
+    });
+  } catch (error) {
+    container.textContent = "Could not load inventory activity: " + (error.message || "Unknown error");
+  }
+}
+
+async function loadStaffInventory() {
+  const box = document.getElementById("staffInventoryList");
+
+  if (!box) return;
+
+  if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
+    box.textContent = "Branch access is not verified.";
+    return;
+  }
+
+  box.textContent = "Loading branch inventory...";
+
+  const { data, error } = await branchScopedClient
+    .from("branch_inventory")
+    .select("id,medicine_id,stock,reserved_stock,price,discount,is_active,medicines(name,category,image_url,prescription_required)")
+    .eq("branch_id", selectedBranchId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Could not load inventory: " + error.message;
+    return;
+  }
+
+  box.replaceChildren();
+
+  if (!data?.length) {
+    box.textContent = "No medicines added to this branch yet.";
+    return;
+  }
+
+  data.forEach(item => {
+    const medicine = item.medicines || {};
+    const card = document.createElement("article");
+    card.className = "dashboard-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = medicine.name || "Unnamed Medicine";
+
+    const details = document.createElement("p");
+    const available = Number(item.stock || 0) - Number(item.reserved_stock || 0);
+    const discount = Number(item.discount || 0);
+    const price = Number(item.price || 0);
+    const finalPrice = price * (1 - discount / 100);
+
+    details.textContent =
+      "Stock: " + item.stock +
+      " | Reserved: " + item.reserved_stock +
+      " | Available: " + available +
+      " | Price: ₹" + price.toFixed(2) +
+      " | Discount: " + discount + "%" +
+      " | Selling Price: ₹" + finalPrice.toFixed(2);
+
+    const category = document.createElement("p");
+    category.textContent =
+      "Category: " + (medicine.category || "Not specified") +
+      (medicine.prescription_required ? " | Prescription required" : "");
+
+    const status = document.createElement("p");
+    status.textContent = item.is_active ? "Status: Active" : "Status: Inactive";
+
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.textContent = item.is_active ? "Deactivate Medicine" : "Activate Medicine";
+    toggleButton.addEventListener("click", () =>
+      toggleStaffMedicine(item.medicine_id, !item.is_active, toggleButton)
+    );
+
+    if (medicine.image_url) {
+      const image = document.createElement("img");
+      image.src = medicine.image_url;
+      image.alt = medicine.name || "Medicine photo";
+      image.loading = "lazy";
+      image.style.maxWidth = "110px";
+      image.style.maxHeight = "110px";
+      image.style.objectFit = "contain";
+      card.appendChild(image);
+    }
+
+    const stockLabel = document.createElement("label");
+    stockLabel.textContent = "Stock change (+ In / - Out)";
+    const stockInput = document.createElement("input");
+    stockInput.type = "number";
+    stockInput.step = "1";
+    stockInput.value = "0";
+
+    const priceLabel = document.createElement("label");
+    priceLabel.textContent = "Branch Price (₹)";
+    const priceInput = document.createElement("input");
+    priceInput.type = "number";
+    priceInput.min = "0";
+    priceInput.step = "0.01";
+    priceInput.value = price.toFixed(2);
+
+    const discountLabel = document.createElement("label");
+    discountLabel.textContent = "Discount (%)";
+    const discountInput = document.createElement("input");
+    discountInput.type = "number";
+    discountInput.min = "0";
+    discountInput.max = "100";
+    discountInput.step = "0.01";
+    discountInput.value = discount.toString();
+
+    const notesLabel = document.createElement("label");
+    notesLabel.textContent = "Update notes (optional)";
+    const notesInput = document.createElement("input");
+    notesInput.type = "text";
+    notesInput.maxLength = 250;
+    notesInput.placeholder = "Reason for stock or price change";
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "Save Stock & Price Update";
+    saveButton.addEventListener("click", () =>
+      updateStaffMedicine(item.medicine_id, stockInput.value,
+        priceInput.value, discountInput.value, notesInput.value, saveButton)
+    );
+
+    card.append(
+      heading, details, category, status, toggleButton,
+      stockLabel, stockInput,
+      priceLabel, priceInput,
+      discountLabel, discountInput,
+      notesLabel, notesInput,
+      saveButton
+    );
+    box.appendChild(card);
+  });
+}
 
 function openStaffCustomers() {
   if (currentRole !== "staff" || !branchScopedClient || !selectedBranchId) {
@@ -878,6 +1236,92 @@ async function loadActiveBranches() {
 
     select.replaceChildren(...options);
   });
+}
+
+async function loadOwnerBranchStatus() {
+  const list = document.getElementById("ownerBranchStatusList");
+  if (!list || currentRole !== "owner") return;
+
+  list.textContent = "Loading branch status...";
+
+  const { data, error } = await supabaseClient.rpc("owner_get_branch_status");
+
+  if (error) {
+    console.error("Owner branch status loading failed:", error);
+    list.textContent = "Unable to load branch status. Please refresh and try again.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = "No branches found.";
+    return;
+  }
+
+  list.replaceChildren();
+
+  data.forEach(branch => {
+    const card = document.createElement("div");
+    card.className = "owner-branch-status-card";
+
+    const details = document.createElement("div");
+    details.className = "owner-branch-status-details";
+
+    const name = document.createElement("strong");
+    name.textContent = branch.branch_name;
+
+    const status = document.createElement("span");
+    status.className = branch.is_active ? "branch-status-active" : "branch-status-inactive";
+    status.textContent = branch.is_active ? "Active" : "Inactive";
+
+    details.append(name, status);
+
+    const toggleLabel = document.createElement("label");
+    toggleLabel.className = "branch-status-switch";
+
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = branch.is_active;
+    toggle.setAttribute("aria-label", `Activate ${branch.branch_name}`);
+
+    const slider = document.createElement("span");
+    slider.className = "branch-status-slider";
+
+    toggle.addEventListener("change", () => {
+      setOwnerBranchActive(branch.id, toggle.checked, toggle, status);
+    });
+
+    toggleLabel.append(toggle, slider);
+    card.append(details, toggleLabel);
+    list.append(card);
+  });
+}
+
+async function setOwnerBranchActive(branchId, isActive, toggle, statusElement) {
+  if (currentRole !== "owner") {
+    toggle.checked = !isActive;
+    return;
+  }
+
+  toggle.disabled = true;
+
+  const { data, error } = await supabaseClient.rpc("owner_set_branch_active", {
+    p_branch_id: branchId,
+    p_is_active: isActive
+  });
+
+  if (error || data !== true) {
+    console.error("Branch status update failed:", error);
+    toggle.checked = !isActive;
+    alert(error?.message || "Branch status update failed. Please try again.");
+    toggle.disabled = false;
+    return;
+  }
+
+  statusElement.textContent = isActive ? "Active" : "Inactive";
+  statusElement.className = isActive ? "branch-status-active" : "branch-status-inactive";
+
+  await loadActiveBranches();
+  await loadOwnerBranchStatus();
 }
 
 async function createNewBranch() {
@@ -1079,6 +1523,7 @@ function openOwnerOrders() {
   }
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("ownerStaffManagementPage").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "block";
   loadOwnerOrders();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1091,6 +1536,7 @@ function openOwnerCustomers() {
   }
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "none";
+  document.getElementById("ownerStaffManagementPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "block";
   loadOwnerCustomers();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1099,6 +1545,7 @@ function openOwnerCustomers() {
 function closeOwnerManagement() {
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("ownerStaffManagementPage").style.display = "none";
   if (currentRole === "owner") {
     document.getElementById("ownerDashboard").style.display = "block";
   }
@@ -1114,6 +1561,7 @@ function openBranchSettings() {
   document.getElementById("ownerDashboard").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("ownerStaffManagementPage").style.display = "none";
   document.getElementById("branchSettingsPage").style.display = "block";
 
   const serviceAreaSelect = document.getElementById("serviceAreaBranchSelect");
@@ -1123,6 +1571,7 @@ function openBranchSettings() {
   }
 
   loadBranchServiceAreas();
+  loadOwnerBranchStatus();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1134,6 +1583,290 @@ function closeBranchSettings() {
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+
+let ownerBranchStaffCache = [];
+
+function openOwnerStaffManagement() {
+  if (currentRole !== "owner") {
+    showAppToast("Owner access required.", "error");
+    return;
+  }
+
+  [
+    "ownerDashboard", "ownerOrdersPage", "ownerCustomersPage",
+    "branchSettingsPage", "ownerStaffManagementPage"
+  ].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+
+  document.getElementById("ownerStaffManagementPage").style.display = "block";
+  cancelOwnerStaffForm();
+  loadOwnerBranchStaffDetails();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadOwnerBranchStaffDetails() {
+  if (currentRole !== "owner") return;
+
+  const box = document.getElementById("ownerStaffBranchList");
+  const summary = document.getElementById("ownerStaffManagementSummary");
+  box.textContent = "Loading branch staff details...";
+  summary.textContent = "";
+
+  const { data: branches, error: branchError } = await supabaseClient
+    .from("branches")
+    .select("id, branch_name, is_active")
+    .order("branch_name", { ascending: true });
+
+  if (currentRole !== "owner") return;
+
+  if (branchError) {
+    box.textContent = "Could not load branches: " + branchError.message;
+    return;
+  }
+
+  const { data: staffDetails, error: detailsError } = await supabaseClient
+    .from("branch_staff_details")
+    .select("branch_id, staff_name, mobile_number, designation, address, updated_at")
+    .order("staff_name", { ascending: true });
+
+  if (currentRole !== "owner") return;
+
+  if (detailsError) {
+    box.textContent = "Could not load staff details: " + detailsError.message;
+    return;
+  }
+
+  ownerBranchStaffCache = staffDetails || [];
+  const detailsByBranch = new Map(
+    ownerBranchStaffCache.map(item => [item.branch_id, item])
+  );
+
+  const total = (branches || []).length;
+  const assigned = (branches || []).filter(branch => detailsByBranch.has(branch.id)).length;
+  const empty = total - assigned;
+
+  summary.textContent = `${total} Branches  •  ${assigned} With Staff Details  •  ${empty} Without Staff Details`;
+
+  box.replaceChildren();
+
+  if (!total) {
+    box.textContent = "No branches found.";
+    return;
+  }
+
+  branches.forEach(branch => {
+    const details = detailsByBranch.get(branch.id);
+    const card = document.createElement("article");
+    card.className = "dashboard-card staff-branch-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = branch.branch_name;
+    card.appendChild(heading);
+
+    const status = document.createElement("p");
+    status.textContent = details
+      ? "Staff details added"
+      : "No staff details added";
+    card.appendChild(status);
+
+    if (details) {
+      const name = document.createElement("p");
+      name.textContent = "Name: " + details.staff_name;
+      card.appendChild(name);
+
+      const mobile = document.createElement("p");
+      mobile.textContent = "Mobile: " + details.mobile_number;
+      card.appendChild(mobile);
+
+      const designation = document.createElement("p");
+      designation.textContent = "Work: " + details.designation;
+      card.appendChild(designation);
+
+      if (details.address) {
+        const address = document.createElement("p");
+        address.textContent = "Address: " + details.address;
+        card.appendChild(address);
+      }
+
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "View / Edit Staff Details";
+      edit.addEventListener("click", () => openOwnerStaffForm(branch, details));
+      card.appendChild(edit);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "secondary-action";
+      remove.textContent = "Remove Staff Details";
+      remove.addEventListener("click", () => removeOwnerBranchStaffDetails(branch));
+      card.appendChild(remove);
+    } else {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.textContent = "+ Add Staff Details";
+      add.addEventListener("click", () => openOwnerStaffForm(branch, null));
+      card.appendChild(add);
+    }
+
+    if (!branch.is_active) {
+      const inactive = document.createElement("small");
+      inactive.textContent = "Inactive branch";
+      card.appendChild(inactive);
+    }
+
+    box.appendChild(card);
+  });
+}
+
+function openOwnerStaffForm(branch, details) {
+  if (currentRole !== "owner") return;
+
+  document.getElementById("ownerStaffDetailsForm").style.display = "block";
+  document.getElementById("ownerStaffFormTitle").textContent =
+    details ? "Edit Staff Details" : "Add Staff Details";
+  document.getElementById("ownerStaffFormBranch").textContent =
+    "Branch: " + branch.branch_name;
+  document.getElementById("ownerStaffFormBranchId").value = branch.id;
+  document.getElementById("ownerStaffName").value = details?.staff_name || "";
+  document.getElementById("ownerStaffMobile").value = details?.mobile_number || "";
+  document.getElementById("ownerStaffDesignation").value = details?.designation || "";
+  document.getElementById("ownerStaffAddress").value = details?.address || "";
+  document.getElementById("ownerStaffFormMessage").textContent = "";
+  document.getElementById("ownerStaffDetailsForm").scrollIntoView({
+    behavior: "smooth", block: "center"
+  });
+}
+
+function cancelOwnerStaffForm() {
+  const form = document.getElementById("ownerStaffDetailsForm");
+  if (form) form.style.display = "none";
+}
+
+async function saveOwnerBranchStaffDetails() {
+  if (currentRole !== "owner") {
+    showAppToast("Owner access required.", "error");
+    return;
+  }
+
+  const branchId = document.getElementById("ownerStaffFormBranchId").value;
+  const staffName = document.getElementById("ownerStaffName").value.trim();
+  const mobile = document.getElementById("ownerStaffMobile").value.trim();
+  const designation = document.getElementById("ownerStaffDesignation").value.trim();
+  const address = document.getElementById("ownerStaffAddress").value.trim();
+  const message = document.getElementById("ownerStaffFormMessage");
+
+  if (!branchId || staffName.length < 2 || mobile.length < 10 ||
+      mobile.length > 15 || designation.length < 2) {
+    message.textContent = "Enter a valid name, mobile number (10–15 characters) and designation.";
+    return;
+  }
+
+  message.textContent = "Saving staff details...";
+
+  const { error } = await supabaseClient
+    .from("branch_staff_details")
+    .upsert({
+      branch_id: branchId,
+      staff_name: staffName,
+      mobile_number: mobile,
+      designation,
+      address: address || null
+    }, { onConflict: "branch_id" });
+
+  if (currentRole !== "owner") return;
+
+  if (error) {
+    message.textContent = "Could not save details: " + error.message;
+    return;
+  }
+
+  cancelOwnerStaffForm();
+  showAppToast("Branch staff details saved successfully.", "success");
+  await loadOwnerBranchStaffDetails();
+}
+
+let pendingStaffRemovalAction = null;
+
+function openStaffRemoveModal(message, action) {
+  const modal = document.getElementById("staffRemoveConfirmModal");
+  const messageBox = document.getElementById("staffRemoveModalMessage");
+  if (!modal || !messageBox) {
+    showAppToast("Confirmation dialog could not open.", "error");
+    return;
+  }
+  messageBox.textContent = message;
+  pendingStaffRemovalAction = action;
+  modal.style.display = "flex";
+}
+
+function closeStaffRemoveModal() {
+  const button = document.getElementById("staffRemoveConfirmButton");
+  if (button && button.disabled) return;
+  const modal = document.getElementById("staffRemoveConfirmModal");
+  if (modal) modal.style.display = "none";
+  pendingStaffRemovalAction = null;
+}
+
+async function confirmStaffDetailsRemoval() {
+  if (!pendingStaffRemovalAction) return;
+  const button = document.getElementById("staffRemoveConfirmButton");
+  const cancelButton = document.querySelector("#staffRemoveConfirmModal .prescription-cancel-btn");
+  const action = pendingStaffRemovalAction;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Removing...";
+  }
+  if (cancelButton) cancelButton.disabled = true;
+
+  try {
+    await action();
+  } catch (error) {
+    showAppToast("Could not remove staff details: " + error.message, "error");
+  } finally {
+    const modal = document.getElementById("staffRemoveConfirmModal");
+    if (modal) modal.style.display = "none";
+    pendingStaffRemovalAction = null;
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Remove Details";
+    }
+    if (cancelButton) cancelButton.disabled = false;
+  }
+}
+
+async function removeOwnerBranchStaffDetails(branch) {
+  if (currentRole !== "owner") {
+    showAppToast("Owner access required.", "error");
+    return;
+  }
+
+  openStaffRemoveModal(
+    `Remove staff details for ${branch.branch_name}? The shared Staff login will remain unchanged.`,
+    async () => {
+      if (currentRole !== "owner") return;
+
+      const { error } = await supabaseClient
+        .from("branch_staff_details")
+        .delete()
+        .eq("branch_id", branch.id);
+
+      if (currentRole !== "owner") return;
+
+      if (error) {
+        showAppToast("Could not remove details: " + error.message, "error");
+        return;
+      }
+
+      cancelOwnerStaffForm();
+      showAppToast("Branch staff details removed. Staff login remains unchanged.", "success");
+      await loadOwnerBranchStaffDetails();
+    }
+  );
 }
 
 async function loadOwnerOrders() {
@@ -1964,7 +2697,174 @@ async function verifyStaffBranch() {
   document.getElementById("staffBranchGate").style.display = "none";
   document.getElementById("staffDashboard").style.display = "block";
   message.textContent = "";
+  await loadStaffBranchDetails();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+
+async function loadStaffBranchDetails() {
+  const view = document.getElementById("staffBranchDetailsView");
+  const branchLabel = document.getElementById("staffBranchDetailsBranch");
+
+  if (currentRole !== "staff" || !selectedBranchId || !branchScopedClient) {
+    view.textContent = "Verify your branch access to view staff details.";
+    return;
+  }
+
+  const branch = activeBranches.find(item => item.id === selectedBranchId);
+  branchLabel.textContent = branch
+    ? "Active branch: " + branch.branch_name
+    : "Your active branch";
+
+  view.textContent = "Loading staff details...";
+
+  const { data, error } = await branchScopedClient
+    .from("branch_staff_details")
+    .select("branch_id, staff_name, mobile_number, designation, address")
+    .eq("branch_id", selectedBranchId)
+    .maybeSingle();
+
+  if (currentRole !== "staff" || !selectedBranchId) return;
+
+  view.replaceChildren();
+
+  if (error) {
+    view.textContent = "Could not load staff details: " + error.message;
+    return;
+  }
+
+  if (!data) {
+    const empty = document.createElement("p");
+    empty.textContent = "No staff details have been added for this branch yet.";
+    view.appendChild(empty);
+    openStaffBranchDetailsForm(null);
+    return;
+  }
+
+  const card = document.createElement("article");
+  card.className = "dashboard-card staff-branch-card";
+
+  [
+    ["Staff Name", data.staff_name],
+    ["Mobile", data.mobile_number],
+    ["Designation / Work", data.designation],
+    ["Address", data.address || "Not provided"]
+  ].forEach(([label, value]) => {
+    const line = document.createElement("p");
+    line.textContent = label + ": " + value;
+    card.appendChild(line);
+  });
+
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.textContent = "Edit My Branch Staff Details";
+  edit.addEventListener("click", () => openStaffBranchDetailsForm(data));
+  card.appendChild(edit);
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "secondary-action";
+  remove.textContent = "Remove My Branch Staff Details";
+  remove.addEventListener("click", removeStaffBranchDetails);
+  card.appendChild(remove);
+
+  view.appendChild(card);
+  cancelStaffBranchDetailsForm();
+}
+
+function openStaffBranchDetailsForm(details) {
+  if (currentRole !== "staff" || !selectedBranchId || !branchScopedClient) return;
+
+  document.getElementById("staffBranchDetailsForm").style.display = "block";
+  document.getElementById("staffBranchDetailsFormTitle").textContent =
+    details ? "Edit Staff Details" : "Add Staff Details";
+  document.getElementById("staffBranchStaffName").value = details?.staff_name || "";
+  document.getElementById("staffBranchStaffMobile").value = details?.mobile_number || "";
+  document.getElementById("staffBranchStaffDesignation").value = details?.designation || "";
+  document.getElementById("staffBranchStaffAddress").value = details?.address || "";
+  document.getElementById("staffBranchDetailsMessage").textContent = "";
+}
+
+function cancelStaffBranchDetailsForm() {
+  const form = document.getElementById("staffBranchDetailsForm");
+  if (form) form.style.display = "none";
+}
+
+async function saveStaffBranchDetails() {
+  if (currentRole !== "staff" || !selectedBranchId || !branchScopedClient) {
+    showAppToast("Verify your active branch first.", "error");
+    return;
+  }
+
+  const staffName = document.getElementById("staffBranchStaffName").value.trim();
+  const mobile = document.getElementById("staffBranchStaffMobile").value.trim();
+  const designation = document.getElementById("staffBranchStaffDesignation").value.trim();
+  const address = document.getElementById("staffBranchStaffAddress").value.trim();
+  const message = document.getElementById("staffBranchDetailsMessage");
+
+  if (staffName.length < 2 || mobile.length < 10 ||
+      mobile.length > 15 || designation.length < 2) {
+    message.textContent = "Enter a valid name, mobile number (10–15 characters) and designation.";
+    return;
+  }
+
+  message.textContent = "Saving staff details...";
+
+  const { error } = await branchScopedClient
+    .from("branch_staff_details")
+    .upsert({
+      branch_id: selectedBranchId,
+      staff_name: staffName,
+      mobile_number: mobile,
+      designation,
+      address: address || null
+    }, { onConflict: "branch_id" });
+
+  if (currentRole !== "staff" || !selectedBranchId) return;
+
+  if (error) {
+    message.textContent = "Could not save details: " + error.message;
+    return;
+  }
+
+  cancelStaffBranchDetailsForm();
+  showAppToast("Branch staff details saved successfully.", "success");
+  await loadStaffBranchDetails();
+}
+
+async function removeStaffBranchDetails() {
+  if (currentRole !== "staff" || !selectedBranchId || !branchScopedClient) {
+    showAppToast("Verify your active branch first.", "error");
+    return;
+  }
+
+  const branchId = selectedBranchId;
+  const scopedClient = branchScopedClient;
+
+  openStaffRemoveModal(
+    "Remove staff details for this branch? Your shared Staff login will remain unchanged.",
+    async () => {
+      if (currentRole !== "staff" || selectedBranchId !== branchId || !branchScopedClient) {
+        showAppToast("Your active branch session has changed. Please try again.", "error");
+        return;
+      }
+
+      const { error } = await scopedClient
+        .from("branch_staff_details")
+        .delete()
+        .eq("branch_id", branchId);
+
+      if (currentRole !== "staff" || selectedBranchId !== branchId) return;
+
+      if (error) {
+        showAppToast("Could not remove details: " + error.message, "error");
+        return;
+      }
+
+      showAppToast("Branch staff details removed. Your Staff login remains unchanged.", "success");
+      await loadStaffBranchDetails();
+    }
+  );
 }
 
 async function setOwnerBranchCode() {
@@ -2051,6 +2951,7 @@ async function showApp() {
   document.getElementById("supportChatPage").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("ownerStaffManagementPage").style.display = "none";
   document.getElementById("branchSettingsPage").style.display = "none";
   document.getElementById("adminDashboard").style.display = "none";
   document.getElementById("prescriptionReviewsPage").style.display = "none";
@@ -3084,6 +3985,7 @@ async function logoutUser() {
   document.getElementById("supportChatPage").style.display = "none";
   document.getElementById("ownerOrdersPage").style.display = "none";
   document.getElementById("ownerCustomersPage").style.display = "none";
+  document.getElementById("ownerStaffManagementPage").style.display = "none";
   document.getElementById("branchSettingsPage").style.display = "none";
   document.getElementById("staffOrdersPage").style.display = "none";
   document.getElementById("staffCustomersPage").style.display = "none";
@@ -3496,8 +4398,8 @@ function openPrescriptionReviews() {
   }
 
   ["ownerDashboard", "adminDashboard", "prescriptionReviewsPage",
-   "ownerOrdersPage", "ownerCustomersPage", "branchSettingsPage",
-   "staffDashboard", "staffOrdersPage", "staffCustomersPage",
+   "ownerOrdersPage", "ownerCustomersPage", "ownerStaffManagementPage",
+   "branchSettingsPage", "staffDashboard", "staffOrdersPage", "staffCustomersPage",
    "orderDetailsPage"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = "none";

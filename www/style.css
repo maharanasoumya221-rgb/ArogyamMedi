@@ -3665,3 +3665,423 @@ body {
     height: 340px;
   }
 }
+
+/* =========================================
+   AROGYAMMEDI - BRANCH STAFF MANAGEMENT
+========================================= */
+
+.staff-management-summary {
+  margin: 18px 0;
+  padding: 16px 18px;
+  background: #eaf7ef;
+  border: 1px solid #c5e5d0;
+  border-radius: 14px;
+  color: #176b45;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.staff-branch-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.staff-branch-card {
+  padding: 20px !important;
+  background: #ffffff !important;
+  border: 1px solid #dcebe2 !important;
+  border-radius: 17px !important;
+  box-shadow: 0 5px 18px rgba(15, 75, 48, 0.07);
+}
+
+.staff-branch-card h3 {
+  margin: 0 0 12px;
+  color: #126b45;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.staff-branch-card p {
+  margin: 8px 0;
+  color: #40564a;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.staff-branch-card small {
+  display: inline-block;
+  margin-top: 12px;
+  color: #a15b20;
+  font-weight: 700;
+}
+
+.staff-branch-card button {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 43px;
+  border: 0;
+  border-radius: 10px;
+  background: #087f5b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.staff-branch-card button:hover {
+  background: #066746;
+}
+
+.staff-branch-card button.secondary-action,
+.staff-form-actions button.secondary-action {
+  background: #f1f5f2;
+  color: #52645a;
+  border: 1px solid #d6e2da;
+}
+
+.staff-branch-card button.secondary-action:hover,
+.staff-form-actions button.secondary-action:hover {
+  background: #e7eee9;
+}
+
+.staff-details-form {
+  width: 100%;
+  max-width: 650px;
+  margin: 22px auto;
+  padding: 22px;
+  background: #f6fbf7;
+  border: 1px solid #d5e9dc;
+  border-radius: 17px;
+  box-shadow: 0 5px 20px rgba(15, 75, 48, 0.06);
+}
+
+.staff-details-form h3 {
+  margin: 0 0 16px;
+  color: #126b45;
+  font-size: 19px;
+}
+
+.staff-details-form label {
+  display: block;
+  margin: 14px 0 7px;
+  color: #344b3d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.staff-details-form input,
+.staff-details-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 13px;
+  border: 1px solid #d1e0d6;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #263b30;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.staff-details-form textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.staff-details-form input:focus,
+.staff-details-form textarea:focus {
+  border-color: #159768;
+  box-shadow: 0 0 0 3px rgba(21, 151, 104, 0.10);
+}
+
+.staff-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.staff-form-actions button {
+  flex: 1 1 160px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #087f5b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.staff-form-actions button:hover {
+  background: #066746;
+}
+
+#staffBranchDetailsSection {
+  margin: 20px 0;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #dcebe2;
+  border-radius: 17px;
+  box-shadow: 0 5px 18px rgba(15, 75, 48, 0.06);
+}
+
+#staffBranchDetailsSection > h2 {
+  margin: 0 0 8px;
+  color: #126b45;
+  font-size: 20px;
+}
+
+#staffBranchDetailsBranch {
+  margin-bottom: 16px;
+  color: #64766a;
+  font-size: 13px;
+}
+
+#ownerStaffManagementPage {
+  padding: 20px;
+  background: #ffffff;
+  border-radius: 16px;
+}
+
+#ownerStaffManagementPage > h2 {
+  margin-top: 20px;
+  color: #126b45;
+}
+
+#ownerStaffManagementPage > p {
+  color: #64766a;
+  line-height: 1.6;
+}
+
+#staffBranchDetailsMessage,
+#ownerStaffFormMessage {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .staff-branch-list {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .staff-details-form,
+  #staffBranchDetailsSection {
+    padding: 16px;
+  }
+
+  #ownerStaffManagementPage {
+    padding: 14px;
+  }
+
+  .staff-form-actions {
+    flex-direction: column;
+  }
+
+  .staff-form-actions button {
+    width: 100%;
+  }
+}
+
+
+/* Compact Staff Details Form Buttons */
+.staff-details-form .staff-form-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.staff-details-form .staff-form-actions button {
+  width: 100% !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 48px;
+  flex: none !important;
+  padding: 8px 12px !important;
+  font-size: 14px !important;
+  line-height: 1.2;
+  border-radius: 10px;
+}
+
+
+/* ArogyamMedi Staff Details Confirmation Modal */
+#staffRemoveConfirmModal {
+  z-index: 100010;
+}
+
+#staffRemoveConfirmModal .prescription-modal-icon {
+  background: #fff1f0;
+}
+
+#staffRemoveConfirmModal .prescription-remove-btn {
+  background: #d94b4b;
+}
+
+
+/* Owner Branch Active / Inactive Status */
+.owner-branch-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.owner-branch-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #dcebe3;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.owner-branch-status-details {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.owner-branch-status-details strong {
+  color: #174d39;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.branch-status-active,
+.branch-status-inactive {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.branch-status-active {
+  color: #087f5b;
+}
+
+.branch-status-inactive {
+  color: #87918b;
+}
+
+.branch-status-switch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 50px;
+  width: 50px;
+  height: 28px;
+  margin: 0 !important;
+}
+
+.branch-status-switch input {
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0;
+}
+
+.branch-status-slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: #cbd5ce;
+  border-radius: 30px;
+  transition: 0.25s ease;
+}
+
+.branch-status-slider::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 4px;
+  top: 4px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  transition: 0.25s ease;
+}
+
+.branch-status-switch input:checked + .branch-status-slider {
+  background: #0b9b69;
+}
+
+.branch-status-switch input:checked + .branch-status-slider::before {
+  transform: translateX(22px);
+}
+
+.branch-status-switch input:focus-visible + .branch-status-slider {
+  outline: 3px solid rgba(11, 155, 105, 0.25);
+  outline-offset: 3px;
+}
+
+.branch-status-switch input:disabled + .branch-status-slider {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  .owner-branch-status-card {
+    padding: 14px;
+  }
+}
+
+/* ArogyamMedi - Staff Inventory */
+#staffInventoryPage .dashboard-settings {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #e1eee6;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 5px 18px rgba(20, 80, 45, 0.05);
+}
+
+#staffInventoryPage input,
+#staffInventoryPage textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+#staffInventoryPage button {
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.inventory-activity-card {
+  margin-top: 12px;
+  padding: 15px;
+  border: 1px solid #e2eee6;
+  border-left: 4px solid #23945a;
+  border-radius: 14px;
+  background: #fafffb;
+}
+
+.inventory-activity-card h4 {
+  margin: 0 0 10px;
+  color: #176b3b;
+  font-size: 16px;
+}
+
+.inventory-activity-card p {
+  margin: 6px 0;
+  color: #52645a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  #staffInventoryPage .dashboard-settings {
+    padding: 15px;
+  }
+
+  .inventory-activity-card {
+    padding: 13px;
+  }
+}
